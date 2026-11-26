@@ -1,0 +1,89 @@
+{
+  "imagen_a": "p38_b3-accent-left-front-door_A.jpg",
+  "imagen_b": "p38_b3-accent-left-front-door_B.jpg",
+  "umbral_distancia": 0.15,
+  "umbral_distancia_partes": 0.25,
+  "modelos": {
+    "partes": "C:\\Users\\barucroj\\Desktop\\IPN\\TTR\\Code\\prototipo-deteccion-danos\\models\\checkpoints\\car_parts\\v3_mix\\best_model.pth",
+    "danos": "C:\\Users\\barucroj\\Desktop\\IPN\\TTR\\Code\\prototipo-deteccion-danos\\models\\checkpoints\\damage\\v2\\best_model.pth"
+  },
+  "verificacion_vista": {
+    "comparable": true,
+    "puntos": 103,
+    "solape": 0.9742,
+    "umbral_puntos": 40,
+    "umbral_solape": 0.5
+  },
+  "comparacion_forzada": false,
+  "histeresis": {
+    "umbral": 0.3,
+    "a": [],
+    "b": []
+  },
+  "resumen": {
+    "nuevos": 2,
+    "preexistentes": 0,
+    "no_visibles": 0
+  },
+  "danos": [
+    {
+      "estado": "nuevo",
+      "tipo": "scratch",
+      "parte": "door",
+      "parte_id": "p-02",
+      "id_a": null,
+      "id_b": "B-01",
+      "confianza": 0.9199,
+      "bbox": [
+        163.0,
+        632.0,
+        754.0,
+        799.0
+      ],
+      "bbox_en_b": [
+        163.0,
+        632.0,
+        754.0,
+        799.0
+      ],
+      "pos_relativa": [
+        0.5223,
+        0.6264
+      ],
+      "distancia": null,
+      "metodo": null,
+      "histeresis": false,
+      "requiere_revision": false
+    },
+    {
+      "estado": "nuevo",
+      "tipo": "scratch",
+      "parte": "door",
+      "parte_id": "p-05",
+      "id_a": null,
+      "id_b": "B-02",
+      "confianza": 0.902,
+      "bbox": [
+        759.3,
+        582.9,
+        895.8,
+        709.4
+      ],
+      "bbox_en_b": [
+        759.3,
+        582.9,
+        895.8,
+        709.4
+      ],
+      "pos_relativa": [
+        0.5622,
+        0.5153
+      ],
+      "distancia": null,
+      "metodo": null,
+      "histeresis": false,
+      "requiere_revision": false
+    }
+  ],
+  "mapa_cambios": "mapa_cambios.png"
+}

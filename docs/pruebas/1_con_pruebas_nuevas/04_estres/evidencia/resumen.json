@@ -1,0 +1,122 @@
+{
+  "fecha": "2026-11-26 10:52",
+  "equipo": {
+    "gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+    "gpu_gb": 6.0,
+    "ram_gb": 15.6
+  },
+  "carga_modelos_s": 6.7,
+  "inspeccion": {
+    "pares": 8,
+    "segundos": 58.2,
+    "presupuesto_s": 300.0,
+    "cumple": true
+  },
+  "tamano": [
+    {
+      "lado_largo": 1333,
+      "ancho": 1000,
+      "alto": 1333,
+      "megapixeles": 1.3,
+      "segundos": 6.39,
+      "gpu_pico_asignada_gb": 0.76,
+      "gpu_pico_reservada_gb": 1.97,
+      "ram_proceso_gb": 1.07,
+      "danos_b": 2,
+      "resultado": "ok",
+      "error": ""
+    },
+    {
+      "lado_largo": 2000,
+      "ancho": 1500,
+      "alto": 2000,
+      "megapixeles": 3.0,
+      "segundos": 5.76,
+      "gpu_pico_asignada_gb": 0.78,
+      "gpu_pico_reservada_gb": 1.37,
+      "ram_proceso_gb": 1.1,
+      "danos_b": 2,
+      "resultado": "ok",
+      "error": ""
+    },
+    {
+      "lado_largo": 3000,
+      "ancho": 2250,
+      "alto": 3000,
+      "megapixeles": 6.8,
+      "segundos": 5.01,
+      "gpu_pico_asignada_gb": 1.11,
+      "gpu_pico_reservada_gb": 1.71,
+      "ram_proceso_gb": 1.14,
+      "danos_b": 2,
+      "resultado": "ok",
+      "error": ""
+    },
+    {
+      "lado_largo": 4032,
+      "ancho": 3024,
+      "alto": 4032,
+      "megapixeles": 12.2,
+      "segundos": 5.47,
+      "gpu_pico_asignada_gb": 1.48,
+      "gpu_pico_reservada_gb": 2.04,
+      "ram_proceso_gb": 1.26,
+      "danos_b": 3,
+      "resultado": "ok",
+      "error": ""
+    },
+    {
+      "lado_largo": 6000,
+      "ancho": 4500,
+      "alto": 6000,
+      "megapixeles": 27.0,
+      "segundos": 16.39,
+      "gpu_pico_asignada_gb": 3.15,
+      "gpu_pico_reservada_gb": 5.05,
+      "ram_proceso_gb": 0.53,
+      "danos_b": 3,
+      "resultado": "ok",
+      "error": ""
+    },
+    {
+      "lado_largo": 8000,
+      "ancho": 6000,
+      "alto": 8000,
+      "megapixeles": 48.0,
+      "segundos": 30.77,
+      "gpu_pico_asignada_gb": 4.91,
+      "gpu_pico_reservada_gb": 8.47,
+      "ram_proceso_gb": 2.23,
+      "danos_b": 3,
+      "resultado": "ok",
+      "error": ""
+    },
+    {
+      "lado_largo": 10000,
+      "ancho": 7500,
+      "alto": 10000,
+      "megapixeles": 75.0,
+      "segundos": 75.71,
+      "gpu_pico_asignada_gb": 7.42,
+      "gpu_pico_reservada_gb": 10.21,
+      "ram_proceso_gb": 0.54,
+      "danos_b": 3,
+      "resultado": "ok",
+      "error": ""
+    }
+  ],
+  "resistencia": {
+    "pares": 106,
+    "fallas": 0,
+    "segundos_mediana": 1.47,
+    "segundos_p95": 4.78,
+    "segundos_max": 9.45,
+    "gpu_asignada_primeros": 0.355,
+    "gpu_asignada_ultimos": 0.355,
+    "ram_primeros": 0.178,
+    "ram_ultimos": 0.154,
+    "segundos_primeros": 5.387,
+    "segundos_ultimos": 1.534,
+    "gpu_pico_reservada_max": 2.842
+  }
+}

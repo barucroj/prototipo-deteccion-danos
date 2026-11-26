@@ -1,0 +1,10 @@
+tests/evaluation/test_ground_truth.py::test_pairs_are_built_from_the_names_and_boxes_become_corners PASSED (0.016 s)
+tests/evaluation/test_ground_truth.py::test_states_follow_where_each_damage_id_appears PASSED (0.015 s)
+tests/evaluation/test_ground_truth.py::test_damages_without_id_are_never_paired PASSED (0.013 s)
+tests/evaluation/test_ground_truth.py::test_bad_batches_are_rejected[names0-formato] PASSED (0.010 s)
+tests/evaluation/test_ground_truth.py::test_bad_batches_are_rejected[names1-le falta la imagen B] PASSED (0.009 s)
+tests/evaluation/test_ground_truth.py::test_bad_batches_are_rejected[names2-vistas distintas] PASSED (0.010 s)
+tests/evaluation/test_ground_truth.py::test_missing_image_file_is_rejected PASSED (0.010 s)
+tests/evaluation/test_ground_truth.py::test_repeated_damage_id_in_one_image_is_rejected PASSED (0.009 s)
+
+8 pruebas, extraídas de 01_unitarias/evidencia/pytest_existentes.xml

@@ -1,0 +1,57 @@
+{
+  "A": {
+    "m1": {
+      "archivo": "p38_b3-accent-left-front-door_A.jpg",
+      "formato": "JPG",
+      "width_original": 896,
+      "height_original": 1195,
+      "orientacion_exif": 1,
+      "width": 896,
+      "height": 1195,
+      "transformaciones": []
+    },
+    "segundos": {
+      "m1": 0.02,
+      "m2_m3": 0.43
+    }
+  },
+  "B": {
+    "m1": {
+      "archivo": "p38_b3-accent-left-front-door_B.jpg",
+      "formato": "JPG",
+      "width_original": 3024,
+      "height_original": 4032,
+      "orientacion_exif": 1,
+      "width": 896,
+      "height": 1195,
+      "transformaciones": [
+        {
+          "nombre": "igualar_tamano_par",
+          "parametros": {
+            "escala": 0.296379,
+            "de": [
+              3024,
+              4032
+            ],
+            "a": [
+              896,
+              1195
+            ]
+          }
+        }
+      ]
+    },
+    "segundos": {
+      "m1": 0.26,
+      "m2_m3": 0.52
+    }
+  },
+  "verificacion_vista": {
+    "comparable": true,
+    "puntos": 103,
+    "solape": 0.9742,
+    "umbral_puntos": 40,
+    "umbral_solape": 0.5
+  },
+  "comparacion_forzada": false
+}

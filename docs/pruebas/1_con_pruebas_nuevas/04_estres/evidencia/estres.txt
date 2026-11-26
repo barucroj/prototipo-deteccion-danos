@@ -1,0 +1,19 @@
+﻿[inspección] carga 6.7 s + 8 pares = 58.2 s
+[tamaño] 1000x1333 (1.3 MP): ok 6.39 s, GPU 1.97 GB, RAM 1.07 GB 
+[tamaño] 1500x2000 (3.0 MP): ok 5.76 s, GPU 1.37 GB, RAM 1.1 GB 
+[tamaño] 2250x3000 (6.8 MP): ok 5.01 s, GPU 1.71 GB, RAM 1.14 GB 
+[tamaño] 3024x4032 (12.2 MP): ok 5.47 s, GPU 2.04 GB, RAM 1.26 GB 
+[tamaño] 4500x6000 (27.0 MP): ok 16.39 s, GPU 5.05 GB, RAM 0.53 GB 
+[tamaño] 6000x8000 (48.0 MP): ok 30.77 s, GPU 8.47 GB, RAM 2.23 GB 
+[tamaño] 7500x10000 (75.0 MP): ok 75.71 s, GPU 10.21 GB, RAM 0.54 GB 
+[resistencia] 10/106 p10_b1-ibiza-right-back: 1.208 s, GPU 0.355 GB, RAM 0.169 GB 
+[resistencia] 20/106 p20_b2-corolla-left: 1.04 s, GPU 0.355 GB, RAM 0.141 GB 
+[resistencia] 30/106 p30_b3-jetta-right-front: 1.513 s, GPU 0.355 GB, RAM 0.142 GB 
+[resistencia] 40/106 p40_b3-accent-left-back: 1.397 s, GPU 0.355 GB, RAM 0.149 GB 
+[resistencia] 50/106 p50_b3-focus-left-front-door: 1.438 s, GPU 0.355 GB, RAM 0.145 GB 
+[resistencia] 60/106 p07_b1-ibiza-front: 1.714 s, GPU 0.355 GB, RAM 0.212 GB 
+[resistencia] 70/106 p17_b2-gris-left-front: 1.339 s, GPU 0.355 GB, RAM 0.147 GB 
+[resistencia] 80/106 p27_b2-gris-left-front: 1.427 s, GPU 0.355 GB, RAM 0.165 GB 
+[resistencia] 90/106 p37_b3-accent-left-front: 1.476 s, GPU 0.355 GB, RAM 0.151 GB 
+[resistencia] 100/106 p47_b3-infiniti-front: 1.882 s, GPU 0.355 GB, RAM 0.16 GB 
+Listo: docs/pruebas/1_con_pruebas_nuevas/04_estres/evidencia
