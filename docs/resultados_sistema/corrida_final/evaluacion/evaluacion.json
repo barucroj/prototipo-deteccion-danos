@@ -1,0 +1,3638 @@
+{
+  "configuracion": {
+    "lote": "C:\\Users\\barucroj\\Desktop\\IPN\\TTR\\Code\\prototipo-deteccion-danos\\data\\raw\\own-data\\batch_final",
+    "anotaciones": null,
+    "forzar": true,
+    "validar": true,
+    "modelos": {
+      "partes": "C:\\Users\\barucroj\\Desktop\\IPN\\TTR\\Code\\prototipo-deteccion-danos\\models\\checkpoints\\car_parts\\v3_mix\\best_model.pth",
+      "danos": "C:\\Users\\barucroj\\Desktop\\IPN\\TTR\\Code\\prototipo-deteccion-danos\\models\\checkpoints\\damage\\v2\\best_model.pth"
+    },
+    "umbral_partes": 0.7,
+    "umbral_danos": 0.75,
+    "solapamiento_minimo": 0.5,
+    "fusion": {
+      "activa": true,
+      "iou_minimo": 0.5,
+      "contencion_minima": 0.8
+    },
+    "distancia_partes": 0.25,
+    "distancia_danos": 0.15,
+    "histeresis": 0.3,
+    "vista_puntos": 40,
+    "vista_solape": 0.5
+  },
+  "iou_principal": 0.3,
+  "resultados": [
+    {
+      "min_iou": 0.3,
+      "resumen": {
+        "pares": 53,
+        "pares_bloqueados": 0,
+        "nuevo": {
+          "precision": 0.5,
+          "recall": 0.3333,
+          "f1": 0.4,
+          "soporte": 33,
+          "tp": 11,
+          "fp": 11,
+          "fn": 22,
+          "fp_falsos": 11,
+          "fp_reales": 0,
+          "falsos_por_par": 0.2075
+        },
+        "por_par": {
+          "positivos": 22,
+          "negativos": 31,
+          "tp": 12,
+          "fp": 6,
+          "fn": 10,
+          "tn": 25,
+          "accuracy": 0.6981,
+          "exactos": 31,
+          "exactos_ratio": 0.5849
+        },
+        "matriz": {
+          "nuevo": {
+            "nuevo": 11,
+            "preexistente": 1,
+            "no_visible": 0,
+            "emparejado_mal": 0,
+            "sin_clasificar": 0,
+            "no_detectado": 21
+          },
+          "preexistente": {
+            "nuevo": 0,
+            "preexistente": 4,
+            "no_visible": 0,
+            "emparejado_mal": 0,
+            "sin_clasificar": 0,
+            "no_detectado": 11
+          },
+          "no_visible": {
+            "nuevo": 0,
+            "preexistente": 0,
+            "no_visible": 0,
+            "emparejado_mal": 0,
+            "sin_clasificar": 0,
+            "no_detectado": 1
+          }
+        },
+        "falsos": {
+          "nuevo": 11,
+          "preexistente": 29,
+          "no_visible": 3,
+          "sin_clasificar": 0
+        },
+        "deteccion": {
+          "reales": 49,
+          "detectados": 16,
+          "recall": 0.3265,
+          "falsos": 43,
+          "falsos_por_par": 0.8113
+        },
+        "tipos": {
+          "detectados": 16,
+          "coinciden": 15,
+          "accuracy": 0.9375,
+          "confusion": [
+            {
+              "real": "dent",
+              "predicho": "dent",
+              "n": 5
+            },
+            {
+              "real": "dent",
+              "predicho": "scratch",
+              "n": 1
+            },
+            {
+              "real": "glass shatter",
+              "predicho": "glass shatter",
+              "n": 2
+            },
+            {
+              "real": "lamp broken",
+              "predicho": "lamp broken",
+              "n": 2
+            },
+            {
+              "real": "scratch",
+              "predicho": "scratch",
+              "n": 6
+            }
+          ]
+        }
+      },
+      "pares": [
+        {
+          "par": "p01",
+          "vista": "b1-duster-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p01-B4",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                283.9,
+                652.3,
+                780.7,
+                861.8
+              ]
+            },
+            {
+              "id": "p01-B5",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "scratch",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.301,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                1294.4,
+                638.7,
+                1923.0,
+                885.4
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-03",
+              "tipo": "lamp broken",
+              "confianza": 0.7702,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-02",
+              "id_b": "B-04",
+              "tipo": "glass shatter",
+              "confianza": 0.7329,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p02",
+          "vista": "b1-duster-right-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p02-B6",
+              "tipo": "glass shatter",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                773.9,
+                321.1,
+                1446.5,
+                871.9
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p03",
+          "vista": "b1-duster-right-door1",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p03-B7",
+              "tipo": "glass shatter",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "glass shatter",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.896,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                217.6,
+                429.8,
+                1345.5,
+                1155.4
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.964,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p04",
+          "vista": "b1-duster-right-door2",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p04-B8",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "dent",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.487,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                858.5,
+                1176.2,
+                1568.2,
+                1588.5
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p05",
+          "vista": "b1-duster-right-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p05-B9",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                577.9,
+                537.4,
+                1601.9,
+                787.4
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p06",
+          "vista": "b1-ibiza-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p06-B10",
+              "tipo": "lamp broken",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "lamp broken",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.818,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                1480.0,
+                878.0,
+                1768.0,
+                1105.0
+              ]
+            },
+            {
+              "id": "p06-B64",
+              "tipo": "crack",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                1285.0,
+                835.0,
+                1665.0,
+                1260.0
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p07",
+          "vista": "b1-ibiza-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p07-B11",
+              "tipo": "lamp broken",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "lamp broken",
+              "id_a": null,
+              "id_b": "B-02",
+              "iou_a": null,
+              "iou_b": 0.897,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                1402.6,
+                902.4,
+                1889.2,
+                1372.2
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "glass shatter",
+              "confianza": 0.9879,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p08",
+          "vista": "b1-ibiza-left-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p08-B12",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "dent",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.493,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                953.1,
+                966.6,
+                1561.4,
+                1514.1
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p09",
+          "vista": "b1-ibiza-right-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p09-B13",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                648.9,
+                1101.7,
+                1230.2,
+                1307.9
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p10",
+          "vista": "b1-ibiza-right-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p10-B1",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "dent",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.754,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                824.7,
+                817.9,
+                1781.1,
+                1534.4
+              ]
+            },
+            {
+              "id": "p10-B2",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                635.4,
+                801.0,
+                794.3,
+                963.2
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p11",
+          "vista": "b1-ibiza-left-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p11-B3",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "scratch",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.597,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                591.5,
+                1078.1,
+                1537.8,
+                1260.6
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p12",
+          "vista": "b2-chevy-left-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9174,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p13",
+          "vista": "b2-chevy-left-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.8897,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p14",
+          "vista": "b2-chevy-left-back",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p15",
+          "vista": "b2-gris-left-back",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p16",
+          "vista": "b2-gris-left-doors",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p17",
+          "vista": "b2-gris-left-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p18",
+          "vista": "b2-gris-left-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.828,
+              "estado_predicho": "nuevo"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.8244,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p19",
+          "vista": "b2-versa-left",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p20",
+          "vista": "b2-corolla-left",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p21",
+          "vista": "b2-suv-left-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p22",
+          "vista": "b2-buick-left-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p22-d1",
+              "tipo": "dent",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                642.2,
+                508.7,
+                738.5,
+                599.9
+              ],
+              "bbox_real_b": [
+                640.5,
+                515.4,
+                726.6,
+                608.3
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-02",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9865,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-02",
+              "tipo": "lamp broken",
+              "confianza": 0.6,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-01",
+              "id_b": null,
+              "tipo": "scratch",
+              "confianza": 0.9097,
+              "estado_predicho": "no_visible"
+            }
+          ]
+        },
+        {
+          "par": "p23",
+          "vista": "b2-plata-left-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p23-A16",
+              "tipo": "dent",
+              "estado_real": "no_visible",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                0.0,
+                564.5,
+                152.2,
+                719.9
+              ],
+              "bbox_real_b": null
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p24",
+          "vista": "b2-negro-left-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p24-d1",
+              "tipo": "dent",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                206.2,
+                1054.5,
+                496.9,
+                1372.2
+              ],
+              "bbox_real_b": [
+                229.9,
+                1078.1,
+                490.1,
+                1341.7
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p25",
+          "vista": "b2-blanco-left-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p25-d1",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "preexistente",
+              "tipo_predicho": "scratch",
+              "id_a": "A-04",
+              "id_b": "B-05",
+              "iou_a": 0.513,
+              "iou_b": 0.584,
+              "bbox_real_a": [
+                169.9,
+                471.5,
+                1014.8,
+                743.6
+              ],
+              "bbox_real_b": [
+                169.9,
+                481.6,
+                1002.9,
+                745.3
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9711,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-02",
+              "tipo": "dent",
+              "confianza": 0.937,
+              "estado_predicho": "nuevo"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-03",
+              "tipo": "scratch",
+              "confianza": 0.9227,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-04",
+              "tipo": "scratch",
+              "confianza": 0.8769,
+              "estado_predicho": "nuevo"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-06",
+              "tipo": "scratch",
+              "confianza": 0.8544,
+              "estado_predicho": "nuevo"
+            },
+            {
+              "id_a": "A-02",
+              "id_b": "B-08",
+              "tipo": "scratch",
+              "confianza": 0.4046,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p26",
+          "vista": "b2-negro-left-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p26-d1",
+              "tipo": "dent",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                118.0,
+                618.8,
+                343.6,
+                883.7
+              ],
+              "bbox_real_b": [
+                103.5,
+                616.7,
+                343.6,
+                881.6
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.7617,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p27",
+          "vista": "b2-gris-left-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": "A-02",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9588,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-01",
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.9579,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-03",
+              "tipo": "tire flat",
+              "confianza": 0.8536,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p28",
+          "vista": "b2-buick-left-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p28-d1",
+              "tipo": "dent",
+              "estado_real": "preexistente",
+              "estado_predicho": "preexistente",
+              "tipo_predicho": "dent",
+              "id_a": "A-02",
+              "id_b": "B-01",
+              "iou_a": 0.676,
+              "iou_b": 0.595,
+              "bbox_real_a": [
+                840.7,
+                437.7,
+                1057.0,
+                598.2
+              ],
+              "bbox_real_b": [
+                837.4,
+                439.4,
+                1072.2,
+                620.2
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.9859,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-03",
+              "tipo": "crack",
+              "confianza": 0.94,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-04",
+              "tipo": "scratch",
+              "confianza": 0.824,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p29",
+          "vista": "b2-gris-left-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p29-d1",
+              "tipo": "glass shatter",
+              "estado_real": "preexistente",
+              "estado_predicho": "preexistente",
+              "tipo_predicho": "glass shatter",
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "iou_a": 0.902,
+              "iou_b": 0.953,
+              "bbox_real_a": [
+                555.2,
+                79.5,
+                1286.8,
+                412.4
+              ],
+              "bbox_real_b": [
+                548.3,
+                76.1,
+                1295.5,
+                422.5
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.9595,
+              "estado_predicho": "nuevo"
+            },
+            {
+              "id_a": "A-02",
+              "id_b": "B-03",
+              "tipo": "scratch",
+              "confianza": 0.8979,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-04",
+              "tipo": "scratch",
+              "confianza": 0.8827,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p30",
+          "vista": "b3-jetta-right-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p30-B27",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "preexistente",
+              "tipo_predicho": "dent",
+              "id_a": null,
+              "id_b": "B-02",
+              "iou_a": null,
+              "iou_b": 0.322,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                408.5,
+                514.7,
+                704.8,
+                715.4
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "tire flat",
+              "confianza": 0.9925,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p31",
+          "vista": "b3-tiida-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p31-B28",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                846.1,
+                491.9,
+                949.9,
+                651.5
+              ]
+            },
+            {
+              "id": "p31-B29",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                362.6,
+                515.8,
+                425.3,
+                579.7
+              ]
+            },
+            {
+              "id": "p31-B30",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                320.4,
+                578.5,
+                353.5,
+                594.5
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p32",
+          "vista": "b3-tiida-right-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p32-B31",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                140.9,
+                656.1,
+                762.6,
+                844.6
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-02",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9799,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-01",
+              "id_b": "B-03",
+              "tipo": "tire flat",
+              "confianza": 0.58,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p33",
+          "vista": "b3-tiida-right-back-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p33-d1",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                185.0,
+                720.6,
+                400.9,
+                845.3
+              ],
+              "bbox_real_b": [
+                169.8,
+                710.8,
+                367.4,
+                844.6
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p34",
+          "vista": "b3-tiida-right-front-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p35",
+          "vista": "b3-tiida-right-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p35-B34",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                569.6,
+                662.2,
+                796.0,
+                935.8
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "tire flat",
+              "confianza": 0.8431,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p36",
+          "vista": "b3-tiida-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p37",
+          "vista": "b3-accent-left-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-01",
+              "tipo": "dent",
+              "confianza": 0.9339,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p38",
+          "vista": "b3-accent-left-front-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p38-B35",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "scratch",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.807,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                244.3,
+                636.3,
+                767.2,
+                796.0
+              ]
+            },
+            {
+              "id": "p38-B36",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "scratch",
+              "id_a": null,
+              "id_b": "B-02",
+              "iou_a": null,
+              "iou_b": 0.544,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                744.4,
+                574.0,
+                861.4,
+                739.7
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p39",
+          "vista": "b3-accent-left-back-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p39-d2",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                490.6,
+                678.1,
+                743.0,
+                846.8
+              ],
+              "bbox_real_b": [
+                505.7,
+                678.9,
+                738.3,
+                865.9
+              ]
+            },
+            {
+              "id": "p39-d1",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                39.0,
+                675.0,
+                229.1,
+                760.2
+              ],
+              "bbox_real_b": [
+                39.1,
+                584.6,
+                379.6,
+                814.2
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.988,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-02",
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.9688,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p40",
+          "vista": "b3-accent-left-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p40-d1",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                27.0,
+                653.0,
+                236.7,
+                846.1
+              ],
+              "bbox_real_b": [
+                26.9,
+                697.8,
+                221.5,
+                900.0
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9238,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p41",
+          "vista": "b3-infiniti-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p41-B43",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                154.6,
+                513.2,
+                805.2,
+                800.5
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "crack",
+              "confianza": 0.9342,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p42",
+          "vista": "b3-infiniti-right-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p42-d1",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                136.4,
+                368.7,
+                660.8,
+                622.6
+              ],
+              "bbox_real_b": [
+                145.5,
+                383.1,
+                654.8,
+                643.1
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p43",
+          "vista": "b3-infiniti-right-back-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p43-B46",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                0.0,
+                318.6,
+                207.8,
+                504.0
+              ]
+            },
+            {
+              "id": "p43-B47",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                203.3,
+                631.8,
+                896.0,
+                893.1
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p44",
+          "vista": "b3-infiniti-right-front-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p44-B48",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                7.2,
+                640.9,
+                835.6,
+                948.0
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p45",
+          "vista": "b3-infiniti-right-front1",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p45-B49",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "scratch",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.783,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                455.6,
+                526.9,
+                691.2,
+                681.0
+              ]
+            },
+            {
+              "id": "p45-B50",
+              "tipo": "lamp broken",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                665.8,
+                568.4,
+                744.1,
+                651.4
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": null,
+              "tipo": "crack",
+              "confianza": 0.8392,
+              "estado_predicho": "no_visible"
+            }
+          ]
+        },
+        {
+          "par": "p46",
+          "vista": "b3-infiniti-right-front2",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": null,
+              "tipo": "scratch",
+              "confianza": 0.9188,
+              "estado_predicho": "no_visible"
+            }
+          ]
+        },
+        {
+          "par": "p47",
+          "vista": "b3-infiniti-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p47-d1",
+              "tipo": "lamp broken",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                150.2,
+                429.1,
+                212.8,
+                521.1
+              ],
+              "bbox_real_b": [
+                150.6,
+                428.6,
+                201.8,
+                526.2
+              ]
+            },
+            {
+              "id": "p47-d2",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                372.2,
+                568.6,
+                507.9,
+                647.3
+              ],
+              "bbox_real_b": [
+                375.2,
+                566.0,
+                506.0,
+                641.9
+              ]
+            },
+            {
+              "id": "p47-d3",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "preexistente",
+              "tipo_predicho": "scratch",
+              "id_a": "A-01",
+              "id_b": "B-04",
+              "iou_a": 0.617,
+              "iou_b": 0.903,
+              "bbox_real_a": [
+                713.7,
+                553.4,
+                875.9,
+                650.2
+              ],
+              "bbox_real_b": [
+                716.5,
+                550.9,
+                827.4,
+                637.1
+              ]
+            },
+            {
+              "id": "p47-d4",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                401.6,
+                663.5,
+                488.9,
+                686.2
+              ],
+              "bbox_real_b": [
+                405.6,
+                664.6,
+                473.8,
+                689.3
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-04",
+              "id_b": "B-01",
+              "tipo": "glass shatter",
+              "confianza": 0.9508,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.8181,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p48",
+          "vista": "b3-focus-left-back",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p49",
+          "vista": "b3-focus-left-back-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p50",
+          "vista": "b3-focus-left-front-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p51",
+          "vista": "b3-focus-left-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p52",
+          "vista": "b3-sentra-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p52-B59",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                43.0,
+                704.0,
+                106.5,
+                746.6
+              ]
+            },
+            {
+              "id": "p52-B60",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                245.1,
+                722.0,
+                309.9,
+                771.4
+              ]
+            },
+            {
+              "id": "p52-B61",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                306.0,
+                779.1,
+                355.3,
+                801.2
+              ]
+            },
+            {
+              "id": "p52-B62",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                743.9,
+                694.8,
+                788.0,
+                781.6
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "glass shatter",
+              "confianza": 0.8414,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.8283,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p53",
+          "vista": "b3-jeep-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p53-B63",
+              "tipo": "crack",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                534.7,
+                601.7,
+                640.6,
+                656.1
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.8073,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "min_iou": 0.5,
+      "resumen": {
+        "pares": 53,
+        "pares_bloqueados": 0,
+        "nuevo": {
+          "precision": 0.3636,
+          "recall": 0.2424,
+          "f1": 0.2909,
+          "soporte": 33,
+          "tp": 8,
+          "fp": 14,
+          "fn": 25,
+          "fp_falsos": 14,
+          "fp_reales": 0,
+          "falsos_por_par": 0.2642
+        },
+        "por_par": {
+          "positivos": 22,
+          "negativos": 31,
+          "tp": 12,
+          "fp": 6,
+          "fn": 10,
+          "tn": 25,
+          "accuracy": 0.6981,
+          "exactos": 29,
+          "exactos_ratio": 0.5472
+        },
+        "matriz": {
+          "nuevo": {
+            "nuevo": 8,
+            "preexistente": 0,
+            "no_visible": 0,
+            "emparejado_mal": 0,
+            "sin_clasificar": 0,
+            "no_detectado": 25
+          },
+          "preexistente": {
+            "nuevo": 0,
+            "preexistente": 4,
+            "no_visible": 0,
+            "emparejado_mal": 0,
+            "sin_clasificar": 0,
+            "no_detectado": 11
+          },
+          "no_visible": {
+            "nuevo": 0,
+            "preexistente": 0,
+            "no_visible": 0,
+            "emparejado_mal": 0,
+            "sin_clasificar": 0,
+            "no_detectado": 1
+          }
+        },
+        "falsos": {
+          "nuevo": 14,
+          "preexistente": 30,
+          "no_visible": 3,
+          "sin_clasificar": 0
+        },
+        "deteccion": {
+          "reales": 49,
+          "detectados": 12,
+          "recall": 0.2449,
+          "falsos": 47,
+          "falsos_por_par": 0.8868
+        },
+        "tipos": {
+          "detectados": 12,
+          "coinciden": 11,
+          "accuracy": 0.9167,
+          "confusion": [
+            {
+              "real": "dent",
+              "predicho": "dent",
+              "n": 2
+            },
+            {
+              "real": "dent",
+              "predicho": "scratch",
+              "n": 1
+            },
+            {
+              "real": "glass shatter",
+              "predicho": "glass shatter",
+              "n": 2
+            },
+            {
+              "real": "lamp broken",
+              "predicho": "lamp broken",
+              "n": 2
+            },
+            {
+              "real": "scratch",
+              "predicho": "scratch",
+              "n": 5
+            }
+          ]
+        }
+      },
+      "pares": [
+        {
+          "par": "p01",
+          "vista": "b1-duster-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p01-B4",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                283.9,
+                652.3,
+                780.7,
+                861.8
+              ]
+            },
+            {
+              "id": "p01-B5",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                1294.4,
+                638.7,
+                1923.0,
+                885.4
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9649,
+              "estado_predicho": "nuevo"
+            },
+            {
+              "id_a": "A-01",
+              "id_b": "B-03",
+              "tipo": "lamp broken",
+              "confianza": 0.7702,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-02",
+              "id_b": "B-04",
+              "tipo": "glass shatter",
+              "confianza": 0.7329,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p02",
+          "vista": "b1-duster-right-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p02-B6",
+              "tipo": "glass shatter",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                773.9,
+                321.1,
+                1446.5,
+                871.9
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p03",
+          "vista": "b1-duster-right-door1",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p03-B7",
+              "tipo": "glass shatter",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "glass shatter",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.896,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                217.6,
+                429.8,
+                1345.5,
+                1155.4
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.964,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p04",
+          "vista": "b1-duster-right-door2",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p04-B8",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                858.5,
+                1176.2,
+                1568.2,
+                1588.5
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-01",
+              "tipo": "dent",
+              "confianza": 0.9853,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p05",
+          "vista": "b1-duster-right-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p05-B9",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                577.9,
+                537.4,
+                1601.9,
+                787.4
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p06",
+          "vista": "b1-ibiza-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p06-B10",
+              "tipo": "lamp broken",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "lamp broken",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.818,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                1480.0,
+                878.0,
+                1768.0,
+                1105.0
+              ]
+            },
+            {
+              "id": "p06-B64",
+              "tipo": "crack",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                1285.0,
+                835.0,
+                1665.0,
+                1260.0
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p07",
+          "vista": "b1-ibiza-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p07-B11",
+              "tipo": "lamp broken",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "lamp broken",
+              "id_a": null,
+              "id_b": "B-02",
+              "iou_a": null,
+              "iou_b": 0.897,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                1402.6,
+                902.4,
+                1889.2,
+                1372.2
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "glass shatter",
+              "confianza": 0.9879,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p08",
+          "vista": "b1-ibiza-left-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p08-B12",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                953.1,
+                966.6,
+                1561.4,
+                1514.1
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-01",
+              "tipo": "dent",
+              "confianza": 0.9959,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p09",
+          "vista": "b1-ibiza-right-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p09-B13",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                648.9,
+                1101.7,
+                1230.2,
+                1307.9
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p10",
+          "vista": "b1-ibiza-right-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p10-B1",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "dent",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.754,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                824.7,
+                817.9,
+                1781.1,
+                1534.4
+              ]
+            },
+            {
+              "id": "p10-B2",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                635.4,
+                801.0,
+                794.3,
+                963.2
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p11",
+          "vista": "b1-ibiza-left-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p11-B3",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "scratch",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.597,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                591.5,
+                1078.1,
+                1537.8,
+                1260.6
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p12",
+          "vista": "b2-chevy-left-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9174,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p13",
+          "vista": "b2-chevy-left-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.8897,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p14",
+          "vista": "b2-chevy-left-back",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p15",
+          "vista": "b2-gris-left-back",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p16",
+          "vista": "b2-gris-left-doors",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p17",
+          "vista": "b2-gris-left-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p18",
+          "vista": "b2-gris-left-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.828,
+              "estado_predicho": "nuevo"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.8244,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p19",
+          "vista": "b2-versa-left",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p20",
+          "vista": "b2-corolla-left",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p21",
+          "vista": "b2-suv-left-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p22",
+          "vista": "b2-buick-left-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p22-d1",
+              "tipo": "dent",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                642.2,
+                508.7,
+                738.5,
+                599.9
+              ],
+              "bbox_real_b": [
+                640.5,
+                515.4,
+                726.6,
+                608.3
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-02",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9865,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-02",
+              "tipo": "lamp broken",
+              "confianza": 0.6,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-01",
+              "id_b": null,
+              "tipo": "scratch",
+              "confianza": 0.9097,
+              "estado_predicho": "no_visible"
+            }
+          ]
+        },
+        {
+          "par": "p23",
+          "vista": "b2-plata-left-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p23-A16",
+              "tipo": "dent",
+              "estado_real": "no_visible",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                0.0,
+                564.5,
+                152.2,
+                719.9
+              ],
+              "bbox_real_b": null
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p24",
+          "vista": "b2-negro-left-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p24-d1",
+              "tipo": "dent",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                206.2,
+                1054.5,
+                496.9,
+                1372.2
+              ],
+              "bbox_real_b": [
+                229.9,
+                1078.1,
+                490.1,
+                1341.7
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p25",
+          "vista": "b2-blanco-left-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p25-d1",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "preexistente",
+              "tipo_predicho": "scratch",
+              "id_a": "A-04",
+              "id_b": "B-05",
+              "iou_a": 0.513,
+              "iou_b": 0.584,
+              "bbox_real_a": [
+                169.9,
+                471.5,
+                1014.8,
+                743.6
+              ],
+              "bbox_real_b": [
+                169.9,
+                481.6,
+                1002.9,
+                745.3
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9711,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-02",
+              "tipo": "dent",
+              "confianza": 0.937,
+              "estado_predicho": "nuevo"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-03",
+              "tipo": "scratch",
+              "confianza": 0.9227,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-04",
+              "tipo": "scratch",
+              "confianza": 0.8769,
+              "estado_predicho": "nuevo"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-06",
+              "tipo": "scratch",
+              "confianza": 0.8544,
+              "estado_predicho": "nuevo"
+            },
+            {
+              "id_a": "A-02",
+              "id_b": "B-08",
+              "tipo": "scratch",
+              "confianza": 0.4046,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p26",
+          "vista": "b2-negro-left-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p26-d1",
+              "tipo": "dent",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                118.0,
+                618.8,
+                343.6,
+                883.7
+              ],
+              "bbox_real_b": [
+                103.5,
+                616.7,
+                343.6,
+                881.6
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.7617,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p27",
+          "vista": "b2-gris-left-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": "A-02",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9588,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-01",
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.9579,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-03",
+              "tipo": "tire flat",
+              "confianza": 0.8536,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p28",
+          "vista": "b2-buick-left-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p28-d1",
+              "tipo": "dent",
+              "estado_real": "preexistente",
+              "estado_predicho": "preexistente",
+              "tipo_predicho": "dent",
+              "id_a": "A-02",
+              "id_b": "B-01",
+              "iou_a": 0.676,
+              "iou_b": 0.595,
+              "bbox_real_a": [
+                840.7,
+                437.7,
+                1057.0,
+                598.2
+              ],
+              "bbox_real_b": [
+                837.4,
+                439.4,
+                1072.2,
+                620.2
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.9859,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-03",
+              "tipo": "crack",
+              "confianza": 0.94,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-04",
+              "tipo": "scratch",
+              "confianza": 0.824,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p29",
+          "vista": "b2-gris-left-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p29-d1",
+              "tipo": "glass shatter",
+              "estado_real": "preexistente",
+              "estado_predicho": "preexistente",
+              "tipo_predicho": "glass shatter",
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "iou_a": 0.902,
+              "iou_b": 0.953,
+              "bbox_real_a": [
+                555.2,
+                79.5,
+                1286.8,
+                412.4
+              ],
+              "bbox_real_b": [
+                548.3,
+                76.1,
+                1295.5,
+                422.5
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.9595,
+              "estado_predicho": "nuevo"
+            },
+            {
+              "id_a": "A-02",
+              "id_b": "B-03",
+              "tipo": "scratch",
+              "confianza": 0.8979,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-04",
+              "tipo": "scratch",
+              "confianza": 0.8827,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p30",
+          "vista": "b3-jetta-right-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p30-B27",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                408.5,
+                514.7,
+                704.8,
+                715.4
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "tire flat",
+              "confianza": 0.9925,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-02",
+              "id_b": "B-02",
+              "tipo": "dent",
+              "confianza": 0.9912,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p31",
+          "vista": "b3-tiida-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p31-B28",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                846.1,
+                491.9,
+                949.9,
+                651.5
+              ]
+            },
+            {
+              "id": "p31-B29",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                362.6,
+                515.8,
+                425.3,
+                579.7
+              ]
+            },
+            {
+              "id": "p31-B30",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                320.4,
+                578.5,
+                353.5,
+                594.5
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p32",
+          "vista": "b3-tiida-right-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p32-B31",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                140.9,
+                656.1,
+                762.6,
+                844.6
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-02",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9799,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-01",
+              "id_b": "B-03",
+              "tipo": "tire flat",
+              "confianza": 0.58,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p33",
+          "vista": "b3-tiida-right-back-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p33-d1",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                185.0,
+                720.6,
+                400.9,
+                845.3
+              ],
+              "bbox_real_b": [
+                169.8,
+                710.8,
+                367.4,
+                844.6
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p34",
+          "vista": "b3-tiida-right-front-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p35",
+          "vista": "b3-tiida-right-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p35-B34",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                569.6,
+                662.2,
+                796.0,
+                935.8
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "tire flat",
+              "confianza": 0.8431,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p36",
+          "vista": "b3-tiida-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p37",
+          "vista": "b3-accent-left-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-01",
+              "tipo": "dent",
+              "confianza": 0.9339,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p38",
+          "vista": "b3-accent-left-front-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p38-B35",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "scratch",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.807,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                244.3,
+                636.3,
+                767.2,
+                796.0
+              ]
+            },
+            {
+              "id": "p38-B36",
+              "tipo": "dent",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "scratch",
+              "id_a": null,
+              "id_b": "B-02",
+              "iou_a": null,
+              "iou_b": 0.544,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                744.4,
+                574.0,
+                861.4,
+                739.7
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p39",
+          "vista": "b3-accent-left-back-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p39-d2",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                490.6,
+                678.1,
+                743.0,
+                846.8
+              ],
+              "bbox_real_b": [
+                505.7,
+                678.9,
+                738.3,
+                865.9
+              ]
+            },
+            {
+              "id": "p39-d1",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                39.0,
+                675.0,
+                229.1,
+                760.2
+              ],
+              "bbox_real_b": [
+                39.1,
+                584.6,
+                379.6,
+                814.2
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.988,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-02",
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.9688,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p40",
+          "vista": "b3-accent-left-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p40-d1",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                27.0,
+                653.0,
+                236.7,
+                846.1
+              ],
+              "bbox_real_b": [
+                26.9,
+                697.8,
+                221.5,
+                900.0
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.9238,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p41",
+          "vista": "b3-infiniti-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p41-B43",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                154.6,
+                513.2,
+                805.2,
+                800.5
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "crack",
+              "confianza": 0.9342,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p42",
+          "vista": "b3-infiniti-right-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p42-d1",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                136.4,
+                368.7,
+                660.8,
+                622.6
+              ],
+              "bbox_real_b": [
+                145.5,
+                383.1,
+                654.8,
+                643.1
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p43",
+          "vista": "b3-infiniti-right-back-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p43-B46",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                0.0,
+                318.6,
+                207.8,
+                504.0
+              ]
+            },
+            {
+              "id": "p43-B47",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                203.3,
+                631.8,
+                896.0,
+                893.1
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p44",
+          "vista": "b3-infiniti-right-front-door",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p44-B48",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                7.2,
+                640.9,
+                835.6,
+                948.0
+              ]
+            }
+          ],
+          "falsos": []
+        },
+        {
+          "par": "p45",
+          "vista": "b3-infiniti-right-front1",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p45-B49",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "nuevo",
+              "tipo_predicho": "scratch",
+              "id_a": null,
+              "id_b": "B-01",
+              "iou_a": null,
+              "iou_b": 0.783,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                455.6,
+                526.9,
+                691.2,
+                681.0
+              ]
+            },
+            {
+              "id": "p45-B50",
+              "tipo": "lamp broken",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                665.8,
+                568.4,
+                744.1,
+                651.4
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": null,
+              "tipo": "crack",
+              "confianza": 0.8392,
+              "estado_predicho": "no_visible"
+            }
+          ]
+        },
+        {
+          "par": "p46",
+          "vista": "b3-infiniti-right-front2",
+          "comparable": true,
+          "danos": [],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": null,
+              "tipo": "scratch",
+              "confianza": 0.9188,
+              "estado_predicho": "no_visible"
+            }
+          ]
+        },
+        {
+          "par": "p47",
+          "vista": "b3-infiniti-front",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p47-d1",
+              "tipo": "lamp broken",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                150.2,
+                429.1,
+                212.8,
+                521.1
+              ],
+              "bbox_real_b": [
+                150.6,
+                428.6,
+                201.8,
+                526.2
+              ]
+            },
+            {
+              "id": "p47-d2",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                372.2,
+                568.6,
+                507.9,
+                647.3
+              ],
+              "bbox_real_b": [
+                375.2,
+                566.0,
+                506.0,
+                641.9
+              ]
+            },
+            {
+              "id": "p47-d3",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "preexistente",
+              "tipo_predicho": "scratch",
+              "id_a": "A-01",
+              "id_b": "B-04",
+              "iou_a": 0.617,
+              "iou_b": 0.903,
+              "bbox_real_a": [
+                713.7,
+                553.4,
+                875.9,
+                650.2
+              ],
+              "bbox_real_b": [
+                716.5,
+                550.9,
+                827.4,
+                637.1
+              ]
+            },
+            {
+              "id": "p47-d4",
+              "tipo": "scratch",
+              "estado_real": "preexistente",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": [
+                401.6,
+                663.5,
+                488.9,
+                686.2
+              ],
+              "bbox_real_b": [
+                405.6,
+                664.6,
+                473.8,
+                689.3
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-04",
+              "id_b": "B-01",
+              "tipo": "glass shatter",
+              "confianza": 0.9508,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": "A-03",
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.8181,
+              "estado_predicho": "preexistente"
+            }
+          ]
+        },
+        {
+          "par": "p48",
+          "vista": "b3-focus-left-back",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p49",
+          "vista": "b3-focus-left-back-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p50",
+          "vista": "b3-focus-left-front-door",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p51",
+          "vista": "b3-focus-left-front",
+          "comparable": true,
+          "danos": [],
+          "falsos": []
+        },
+        {
+          "par": "p52",
+          "vista": "b3-sentra-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p52-B59",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                43.0,
+                704.0,
+                106.5,
+                746.6
+              ]
+            },
+            {
+              "id": "p52-B60",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                245.1,
+                722.0,
+                309.9,
+                771.4
+              ]
+            },
+            {
+              "id": "p52-B61",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                306.0,
+                779.1,
+                355.3,
+                801.2
+              ]
+            },
+            {
+              "id": "p52-B62",
+              "tipo": "scratch",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                743.9,
+                694.8,
+                788.0,
+                781.6
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": "A-01",
+              "id_b": "B-01",
+              "tipo": "glass shatter",
+              "confianza": 0.8414,
+              "estado_predicho": "preexistente"
+            },
+            {
+              "id_a": null,
+              "id_b": "B-02",
+              "tipo": "scratch",
+              "confianza": 0.8283,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        },
+        {
+          "par": "p53",
+          "vista": "b3-jeep-back",
+          "comparable": true,
+          "danos": [
+            {
+              "id": "p53-B63",
+              "tipo": "crack",
+              "estado_real": "nuevo",
+              "estado_predicho": "no_detectado",
+              "tipo_predicho": null,
+              "id_a": null,
+              "id_b": null,
+              "iou_a": null,
+              "iou_b": null,
+              "bbox_real_a": null,
+              "bbox_real_b": [
+                534.7,
+                601.7,
+                640.6,
+                656.1
+              ]
+            }
+          ],
+          "falsos": [
+            {
+              "id_a": null,
+              "id_b": "B-01",
+              "tipo": "scratch",
+              "confianza": 0.8073,
+              "estado_predicho": "nuevo"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

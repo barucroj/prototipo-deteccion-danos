@@ -31,7 +31,7 @@ python -m pip install -r requirements-cuda.txt
 python -m pip install -e .
 ```
 
-Entrenamiento e inferencia: ver `docs/m2_m3_reentrenar_modelos.txt`.
+Entrenamiento e inferencia: ver `docs/entrenamiento/m2_m3_reentrenar_modelos.txt`.
 
 ## Estructura
 - `src/m1_preprocessing/` - M1, preprocesamiento óptico
@@ -42,7 +42,7 @@ Entrenamiento e inferencia: ver `docs/m2_m3_reentrenar_modelos.txt`.
 - `models/checkpoints/` - Modelos entrenados (no versionados)
 - `tests/` - Pruebas (pytest)
 - `notebooks/` - Exploración y demos
-- `docs/` - Runbooks
+- `docs/` - Entrenamiento, resultados del sistema y pruebas (ver `docs/README.md`)
 
 ## Datasets
 - CarDD: https://github.com/Bhavan2194/CarDD_Dataset
