@@ -79,7 +79,8 @@ def inspect_image(path: str) -> ImageInfo:
             pil_format = image.format
             width, height = image.size
             orientation = int(image.getexif().get(_EXIF_ORIENTATION_TAG, 1) or 1)
-    except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as error:
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError, ValueError) as error:
+        # DecompressionBombError: a tiny file declaring far too many pixels (Pillow refuses to decode it).
         raise ImageValidationError(
             "ilegible", f"{name}: el archivo no es una imagen válida o está dañado.") from error
 
