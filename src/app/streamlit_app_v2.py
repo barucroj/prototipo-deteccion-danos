@@ -1,4 +1,4 @@
-"""Web interface, two pages: settings (with what each one changes) and analysis of a pair A/B.
+"""Web interface, three pages: analysis of a pair A/B, a usage guide and settings.
 
     ./venv_cuda/Scripts/python.exe -m streamlit run src/app/streamlit_app_v2.py
 
@@ -21,7 +21,9 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from src.app.view import comparison_rows, damage_label, damage_rows, part_rows, to_display  # noqa: E402
+from src.app.guide import example_preview, guide_page, states_legend, steps  # noqa: E402
+from src.app.view import (comparison_rows, damage_label, damage_rows, part_rows, to_display,  # noqa: E402
+                          uploads_key)
 from src.detection_common.visualize import draw_detections, put_label  # noqa: E402
 from src.m1_preprocessing.pipeline import PreprocessConfig  # noqa: E402
 from src.m1_preprocessing.validation import ImageValidationError  # noqa: E402
@@ -93,6 +95,24 @@ h1 { font-size: 1.9rem; }
   padding: 0.15rem 0.7rem; margin: 0 0.35rem 0.35rem 0; font-size: 0.82rem; color: var(--muted); }
 .stTabs [data-baseweb="tab-list"] { gap: 0.4rem; border-bottom: 1px solid var(--line); }
 .stTabs [data-baseweb="tab"] { padding: 0.5rem 0.9rem; }
+/* Contrast: dark text on the light page even if the browser theme is dark. */
+.stApp p, .stApp li, .stApp label, .stApp span, .stApp small { color: inherit; }
+.stMarkdown, [data-testid="stWidgetLabel"], .stTabs [data-baseweb="tab"] { color: var(--ink); }
+/* The file uploader texts are fixed in English by Streamlit; they are replaced here. */
+[data-testid="stFileUploaderDropzoneInstructions"] > div > :first-child { font-size: 0 !important; }
+[data-testid="stFileUploaderDropzoneInstructions"] > div > :first-child::after { content: "Arrastra la foto aquí";
+  font-size: 0.95rem; color: var(--ink); }
+[data-testid="stFileUploaderDropzoneInstructions"] > div > :last-child { font-size: 0 !important; }
+[data-testid="stFileUploaderDropzoneInstructions"] > div > :last-child::after { content: "Máximo 200 MB por archivo · JPG, JPEG o PNG";
+  font-size: 0.8rem; color: var(--muted); }
+[data-testid="stFileUploaderDropzone"] button { font-size: 0 !important; }
+[data-testid="stFileUploaderDropzone"] button::after { content: "Seleccionar archivo"; font-size: 0.9rem; }
+[data-testid="stFileUploaderFileErrorMessage"] { font-size: 0 !important; }
+[data-testid="stFileUploaderFileErrorMessage"]::after { content: "Archivo no admitido: usa JPG, JPEG o PNG de hasta 200 MB.";
+  font-size: 0.8rem; }
+[data-testid="stStatusWidget"] { display: none; }
+[data-testid="stImageCaption"], [data-testid="stImageCaption"] *, [data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] * { color: #4a4f57 !important; opacity: 1 !important; }
 </style>
 """
 
@@ -297,6 +317,15 @@ def settings_chips(settings: PipelineSettings) -> None:
                 unsafe_allow_html=True)
 
 
+#: Session keys of the last result; they are always set and cleared together.
+RESULT_KEYS = ("pair", "pair_settings", "pair_uploads")
+
+
+def discard_result() -> None:
+    for key in RESULT_KEYS:
+        st.session_state.pop(key, None)
+
+
 def run_analysis(upload_a, upload_b, settings) -> None:
     pipeline = get_pipeline()
     with tempfile.TemporaryDirectory() as folder:
@@ -306,11 +335,12 @@ def run_analysis(upload_a, upload_b, settings) -> None:
             with st.spinner("Analizando las dos fotos..."):
                 pair = pipeline.analyze_pair(path_a, path_b, settings, name_a=upload_a.name, name_b=upload_b.name)
         except ImageValidationError as error:
-            st.session_state.pop("pair", None)
+            discard_result()
             st.error(str(error))
             return
     st.session_state["pair"] = pair
     st.session_state["pair_settings"] = settings
+    st.session_state["pair_uploads"] = uploads_key(upload_a, upload_b)
 
 
 def force_comparison() -> None:
@@ -420,6 +450,20 @@ def json_tab(pair) -> None:
     st.json(report, expanded=False)
 
 
+def empty_state() -> None:
+    """Before the first result: the steps and an example of what the analysis returns."""
+    st.subheader("Cómo funciona")
+    steps()
+    st.subheader("Así se verá el resultado")
+    cols = st.columns([3, 1], gap="large")
+    with cols[0]:
+        example_preview()
+    with cols[1]:
+        states_legend()
+        if "guide" in PAGES:
+            st.page_link(PAGES["guide"], label="Ver la guía completa", icon=":material/menu_book:")
+
+
 def analysis_page() -> None:
     st.title("Análisis de un par de fotos")
     st.markdown('<div class="subtitle">Sube la foto de la entrega (A) y la de la devolución (B), tomadas desde la '
@@ -438,8 +482,12 @@ def analysis_page() -> None:
         if bottom[1].button("Analizar", type="primary", width="stretch", disabled=not (upload_a and upload_b)):
             run_analysis(upload_a, upload_b, settings)
 
+    # D-4: a result is shown only next to the photos it was computed from.
+    if st.session_state.get("pair_uploads") != uploads_key(upload_a, upload_b):
+        discard_result()
     pair = st.session_state.get("pair")
     if pair is None:
+        empty_state()
         return
     if st.session_state.get("pair_settings") != settings:
         st.info("Los ajustes cambiaron desde el último análisis. Pulsa «Analizar» para aplicarlos.")
@@ -460,13 +508,19 @@ def analysis_page() -> None:
 
 # ---------------------------------------------------------------- app
 
+#: Navigation pages by name, built on each run by :func:`main` so a page can link to another.
+PAGES = {}
+
+
 def main() -> None:
     st.set_page_config(page_title="Detección de daños vehiculares", page_icon=":material/directions_car:",
                        layout="wide")
     st.markdown(CSS, unsafe_allow_html=True)
     init_settings()
-    page = st.navigation([st.Page(analysis_page, title="Análisis", icon=":material/compare:", default=True),
-                          st.Page(settings_page, title="Ajustes", icon=":material/tune:")], position="top")
+    PAGES["analysis"] = st.Page(analysis_page, title="Análisis", icon=":material/compare:", default=True)
+    PAGES["guide"] = st.Page(guide_page, title="Guía", icon=":material/menu_book:")
+    PAGES["settings"] = st.Page(settings_page, title="Ajustes", icon=":material/tune:")
+    page = st.navigation([PAGES["analysis"], PAGES["guide"], PAGES["settings"]], position="top")
     page.run()
 
 

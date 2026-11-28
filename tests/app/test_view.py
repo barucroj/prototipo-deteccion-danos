@@ -1,8 +1,10 @@
 """Tables and counts the web interface builds from M3 reports."""
 
+from types import SimpleNamespace
+
 import numpy as np
 
-from src.app.view import UNASSIGNED, comparison_rows, damage_rows, part_rows, to_display
+from src.app.view import UNASSIGNED, comparison_rows, damage_rows, part_rows, to_display, uploads_key
 
 
 def dano(id_, tipo, parte=None, parte_id=None):
@@ -51,3 +53,14 @@ def test_to_display_downscales_large_images_and_converts_to_rgb():
     assert shown.shape == (1200, 1600, 3)
     assert shown[0, 0].tolist() == [0, 0, 255]
     assert to_display(np.zeros((100, 200, 3), dtype=np.uint8)).shape == (100, 200, 3)
+
+
+def upload(file_id):
+    return SimpleNamespace(file_id=file_id, name="foto.jpg")
+
+
+def test_uploads_key_identifies_the_pair_and_needs_both_photos():
+    assert uploads_key(upload("a1"), upload("b1")) == ("a1", "b1")
+    assert uploads_key(upload("a1"), upload("b1")) != uploads_key(upload("a1"), upload("b2"))
+    assert uploads_key(upload("a1"), None) is None
+    assert uploads_key(None, upload("b1")) is None

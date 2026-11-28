@@ -6,7 +6,7 @@ tested with plain dicts.
 
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -68,6 +68,18 @@ def comparison_rows(report: dict) -> List[dict]:
             "Revisar": "Sí" if dano["requiere_revision"] else "No",
         })
     return rows
+
+
+def uploads_key(upload_a, upload_b) -> Optional[Tuple[str, str]]:
+    """Identity of the uploaded pair; ``None`` unless both photos are loaded.
+
+    A stored result belongs to the uploads it was computed from: when this key
+    changes (a photo replaced, removed or rejected by the uploader) the result
+    must not be shown any more, or it would pass for the result of the new photos.
+    """
+    if upload_a is None or upload_b is None:
+        return None
+    return upload_a.file_id, upload_b.file_id
 
 
 def to_display(image_bgr: np.ndarray, max_side: int = 1600) -> np.ndarray:
