@@ -36,7 +36,7 @@ Pares usados por las pruebas automatizadas (de `batch_final`):
 | **RF06/RF07** Parte y ubicación | Daño asignado a una parte, con `pos_relativa` en [0, 1] | `test_rf06_rf07_*` | Pasa | **Sí** |
 | **RF08** Comparación | Un daño nuevo sale como nuevo; un par sin cambios no reporta nuevos | `test_rf08_new_damage_is_reported_as_new` (p38) y `test_rf08_pair_without_changes_reports_no_new_damage` (p15) | 2/2 pasan | **Sí** (desempeño abajo) |
 | **RF09** Reporte | JSON con tipo, parte, ubicación, confianza y estado, más el mapa PNG | `test_rf09_*` | Pasa | **Sí** |
-| **RF10** Interfaz web | La interfaz arranca y se muestra sin errores | `test_rf10_web_interface_starts_without_errors` (AppTest de Streamlit sobre `streamlit_app_v2.py`) + prueba manual en navegador (abajo) | Pasa | **Sí** (con observación D-4) |
+| **RF10** Interfaz web | La interfaz arranca y se muestra sin errores | `test_rf10_web_interface_starts_without_errors` (AppTest de Streamlit sobre `streamlit_app_v2.py`) + prueba manual en navegador (abajo) | Pasa | **Sí** (D-4 corregido) |
 | **RF11** Misma vista | Dos vistas distintas se bloquean sin clasificar; al forzar, todo queda para revisión | `test_rf11_*`: A de p38 contra B de p15 | Pasa | **Sí** |
 | **RNF01** Ejecución local | El análisis no usa la red | `test_rnf01_*`: sockets bloqueados durante un par completo | Pasa | **Sí** |
 | **RNF02** GPU de 6 GB | El par cabe en 6 GB | Prueba de estrés (`04_estres`): foto del protocolo de 12 MP | Pico 2.04 GB reservados; cabe hasta ~27 MP | **Sí** |
@@ -78,9 +78,17 @@ Pares usados por las pruebas automatizadas (de `batch_final`):
 | Cargar p38 A y B y pulsar "Analizar" | Veredicto con 2 daños nuevos, A y B lado a lado, daños dibujados sobre B, tabla con estado, tipo, parte y confianza | **Pasa**: "2 daño(s) nuevo(s) en la devolución"; rayón en puerta (0.92) y rayón en puerta (0.90), ninguno a revisar | `capturas/Screenshot 2026-11-26 110538.png` |
 | Cargar como A y B un archivo de texto renombrado a `.jpg` | Rechazo sin analizar | **Pasa**: el cargador muestra "text/plain files are not allowed" y "Analizar" queda deshabilitado | `capturas/Screenshot 2026-11-26 110833.png` |
 
-**Observación D-4 (defecto, severidad baja, abierto):** con los archivos inválidos cargados, la página sigue
+**Observación D-4 (defecto, severidad media, corregido):** con los archivos inválidos cargados, la página sigue
 mostrando el resultado del análisis anterior ("2 daño(s) nuevo(s)…"). Un usuario podría tomarlo como el
 resultado de los archivos nuevos. Corrección sugerida: borrar el resultado guardado cuando cambian las fotos.
+
+**Corrección (26-nov-2026):** el resultado se guarda junto con la identidad de las dos fotos que lo produjeron
+(`uploads_key` en `src/app/view.py`); si cualquiera de las dos cambia, se quita o el cargador la rechaza, la
+interfaz descarta el resultado (`discard_result` en `streamlit_app_v2.py`). Se sube la severidad a media: en un
+reporte de daños, mostrar el resultado de otras fotos puede atribuir daños al cliente equivocado. Pruebas:
+`tests/app/test_streamlit_app_v2.py::test_d4_previous_result_is_not_shown_when_the_photos_change` (AppTest; falla
+sin la corrección) y `tests/app/test_view.py::test_uploads_key_identifies_the_pair_and_needs_both_photos`.
+Suite completa después de corregir: 507 pasan.
 
 ## Evidencia
 | Archivo | Contenido |

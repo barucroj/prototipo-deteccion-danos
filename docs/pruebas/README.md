@@ -32,7 +32,7 @@ reales.
 |---|---|---|
 | Unitarias | 436 | 436 pasan |
 | Integración (modelos reales) | 6 nuevas + 13 del orquestador | todas pasan |
-| Aceptación (modelos reales) | 17 nuevas, una o más por requisito + prueba manual en navegador | todas pasan; la manual deja la observación D-4; desempeño de RF08 medido en 53 pares: F1 0.400 |
+| Aceptación (modelos reales) | 17 nuevas, una o más por requisito + prueba manual en navegador | todas pasan; la manual dejó la observación D-4 (corregida); desempeño de RF08 medido en 53 pares: F1 0.400 |
 | Estrés | 3 experimentos (tamaño, 106 pares seguidos, inspección) | inspección 58 s de 300 s; 106 pares sin fallas ni fuga; 12 MP usa 2.04 GB de GPU; límite ~30 MP (**hallazgo E-2**) |
 | Seguridad | 21 nuevas + prueba sin red | antes 19/21 (**hallazgo S-1**); después de corregir **21/21** |
 | Expresión regular | 25 nuevas | antes 22/25 (**hallazgo S-2**); después de corregir **25/25** |
@@ -44,7 +44,7 @@ reales.
 |---|---|---|---|
 | S-1 | Un PNG "bomba de descompresión" producía un error interno en vez del mensaje de foto inválida | Baja | **Corregido** (`validation.py`: se captura `DecompressionBombError`) |
 | S-2 | La regex de nombres de lote aceptaba `/` y `\` en la vista | Baja | **Corregido** (`ground_truth.py`: vista `([^/\\]+)`) |
-| D-4 | En la interfaz, tras cargar archivos inválidos sigue visible el resultado del análisis anterior | Baja | Abierto (prueba manual) |
+| D-4 | En la interfaz, tras cargar archivos inválidos sigue visible el resultado del análisis anterior | Media | **Corregido** (`streamlit_app_v2.py`: el resultado se descarta si cambian las fotos; prueba `test_d4_*`) |
 | E-1 | Dos instancias del sistema a la vez agotan la RAM de la laptop (16 GB) | Informativo | Documentado: el uso previsto es una sola instancia |
 | E-2 | Con fotos de más de ~30 MP la GPU de 6 GB desborda a la RAM: el par termina, pero tarda 31-76 s | Informativo | Documentado: las fotos del protocolo (12 MP) usan 2 GB |
 
