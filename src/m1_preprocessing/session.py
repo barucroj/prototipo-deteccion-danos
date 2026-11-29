@@ -1,13 +1,17 @@
-"""The 10 shots of an inspection session and their expected orientation (thesis module M1).
+"""The 8 shots of an inspection session and their expected orientation (thesis module M1).
 
-The web interface asks for the shots in a fixed order: 6 portrait and 4
-landscape. Each shot has a photo A (delivery) and a photo B (return). The
+The web interface asks for the shots in a fixed order (phone camera):
+
+* I1, I2, I3 (left side) and D1, D2, D3 (right side): portrait, at 1.5 m;
+* F (front) and T (rear): landscape, at 2.5 m.
+
+Each shot has a photo A (delivery) and a photo B (return). The
 interface already checks the upload; M1 checks it again on the server, so a
 photo taken in the wrong orientation is rejected with a message for the user
 instead of being squeezed into the wrong Full HD frame.
 
-TODO(confirm): real name and orientation of each shot. For now shots 1-6 are
-portrait and 7-10 landscape.
+The orientation of each shot follows the reference pairs of batch3: side
+views are portrait, front and rear views landscape.
 """
 
 from __future__ import annotations
@@ -19,10 +23,14 @@ import numpy as np
 from src.m1_preprocessing.full_hd import orientation_of
 from src.m1_preprocessing.validation import ImageValidationError
 
-#: Shots in upload order: ``{"id", "nombre", "orientacion"}``.
-SHOTS: List[Dict[str, str]] = (
-    [{"id": f"toma_{i:02d}", "nombre": f"Toma {i}", "orientacion": "vertical"} for i in range(1, 7)]
-    + [{"id": f"toma_{i:02d}", "nombre": f"Toma {i}", "orientacion": "horizontal"} for i in range(7, 11)]
+#: Shots in upload order: ``{"id", "nombre", "orientacion", "distancia_m"}``.
+SHOTS: List[Dict] = (
+    [{"id": f"I{i}", "nombre": f"Lateral izquierdo {i}", "orientacion": "vertical", "distancia_m": 1.5}
+     for i in (1, 2, 3)]
+    + [{"id": f"D{i}", "nombre": f"Lateral derecho {i}", "orientacion": "vertical", "distancia_m": 1.5}
+       for i in (1, 2, 3)]
+    + [{"id": "F", "nombre": "Frente", "orientacion": "horizontal", "distancia_m": 2.5},
+       {"id": "T", "nombre": "Trasera", "orientacion": "horizontal", "distancia_m": 2.5}]
 )
 
 _NAMES = {"vertical": "vertical", "horizontal": "horizontal"}

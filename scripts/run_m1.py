@@ -4,7 +4,7 @@ Usage::
 
     python scripts/run_m1.py --input data/raw/own-data/batch3/images --output data/processed/m1_runs/batch3
     python scripts/run_m1.py --input ... --output ... --config training   # what M2/M3 are retrained with
-    python scripts/run_m1.py --input ... --output ... --session           # first 10 pairs as the 10 shots
+    python scripts/run_m1.py --input ... --output ... --session           # first 8 pairs as the shots I1-I3, D1-D3, F, T
 
 Output: ``<pair>_A.jpg`` / ``_B.jpg`` (detector input), ``<pair>_A_mask.png``
 (vehicle mask), ``m1.json`` (metadata, warnings and rejections per photo) and
@@ -68,7 +68,7 @@ def main(argv=None):
     ap.add_argument("--output", required=True)
     ap.add_argument("--config", choices=["inference", "training"], default="inference")
     ap.add_argument("--session", action="store_true",
-                    help="treat the first 10 pairs as the 10 shots and enforce their orientation")
+                    help="treat the first pairs as the session shots (I1-I3, D1-D3, F, T) and enforce their orientation")
     args = ap.parse_args(argv)
     warnings.filterwarnings("ignore")
     config = INFERENCE_CONFIG if args.config == "inference" else TRAINING_CONFIG

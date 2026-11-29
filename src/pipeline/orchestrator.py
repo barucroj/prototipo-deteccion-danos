@@ -258,7 +258,7 @@ class PairPipeline:
 
     def analyze_session(self, shots: Sequence[Tuple[str, str, str]], settings: Optional[PipelineSettings] = None,
                         force: bool = False, shot_table: Sequence[dict] = SHOTS) -> List[dict]:
-        """The 10 shots of an inspection session (web interface).
+        """The 8 shots of an inspection session (web interface).
 
         Args:
             shots: ``(shot_id, path_a, path_b)`` in upload order; must match

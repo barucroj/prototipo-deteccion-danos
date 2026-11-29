@@ -133,17 +133,17 @@ def test_histogram_matching_brings_b_to_a():
 
 
 # ------------------------------------------------------------------------ session
-def test_session_has_six_portrait_and_four_landscape_shots():
-    orientations = [s["orientacion"] for s in SHOTS]
-    assert len(SHOTS) == 10 and orientations.count("vertical") == 6 and orientations.count("horizontal") == 4
-    assert expected_orientation("toma_01") == "vertical" and expected_orientation("toma_10") == "horizontal"
+def test_session_shots_are_sides_portrait_then_front_and_rear_landscape():
+    assert [s["id"] for s in SHOTS] == ["I1", "I2", "I3", "D1", "D2", "D3", "F", "T"]
+    assert all(expected_orientation(i) == "vertical" for i in ("I1", "I3", "D1", "D3"))
+    assert expected_orientation("F") == expected_orientation("T") == "horizontal"
 
 
 def test_session_rejects_missing_or_unordered_shots():
     ids = [s["id"] for s in SHOTS]
     validate_session(ids)
-    with pytest.raises(ImageValidationError, match="10 tomas"):
-        validate_session(ids[:9])
+    with pytest.raises(ImageValidationError, match="8 tomas"):
+        validate_session(ids[:7])
     with pytest.raises(ImageValidationError) as error:
         validate_session([ids[1], ids[0]] + ids[2:])
     assert error.value.code == "sesion"
