@@ -9,13 +9,15 @@ from __future__ import annotations
 import os
 import time
 from dataclasses import dataclass, field
-from typing import Dict, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from src.m1_preprocessing.pipeline import PreprocessConfig, preprocess_file
+from src.m1_preprocessing.pipeline import (PreprocessConfig, PreprocessResult, preprocess_file,
+                                           required_short_side)
 from src.m1_preprocessing.pair_size import pair_max_long_sides, upright_size
-from src.m1_preprocessing.validation import inspect_image, validate_image
+from src.m1_preprocessing.session import SHOTS, expected_orientation, validate_session
+from src.m1_preprocessing.validation import ImageValidationError, inspect_image, validate_image
 from src.m3_damage.assignment.analyze import (DEFAULT_DAMAGE_THRESHOLD, DEFAULT_MIN_OVERLAP,
                                               DEFAULT_PART_THRESHOLD, ImageAnalysis, analyze_image,
                                               split_support)
@@ -38,10 +40,15 @@ class PipelineSettings:
 
     Args:
         preprocess: Optical steps of M1. The current checkpoints were trained
-            on raw images, so highlight removal is off by default here.
-        validate: Enforce the minimum image size (short side of 800 px).
+            on raw images, so highlight removal is off by default here. Models
+            retrained with ``--preprocess m1_v2`` take
+            :data:`src.m1_preprocessing.pipeline.INFERENCE_CONFIG`.
+        validate: Enforce the minimum image size (short side of 800 px; with
+            Full HD, at most a x2 enlargement), the expected orientation and,
+            with the vehicle step, that there is a vehicle.
         equalize_size: Reduce the larger photo of the pair to the long side of
             the other (M1, :mod:`src.m1_preprocessing.pair_size`); on by default.
+            Not needed with Full HD, which gives both photos the same size.
         merge: Merging of same-type damages in the same region (M3); on by default.
         hysteresis_threshold: Low threshold of the hysteresis of M4: a damage
             of one photo is searched among the detections of the other down
@@ -75,6 +82,7 @@ class ImageResult:
         seconds: Wall time of M1 and of M2+M3, ``{"m1": .., "m2_m3": ..}``.
         support: Detections between the hysteresis threshold and the damage
             threshold, only used by M4 as partners; ``None`` without hysteresis.
+        vehicle_mask: Vehicle mask of M1 (uint8 {0, 255}), when M1 computed one.
     """
 
     image: np.ndarray
@@ -82,6 +90,7 @@ class ImageResult:
     analysis: ImageAnalysis
     seconds: Dict[str, float]
     support: Optional[ImageAnalysis] = None
+    vehicle_mask: Optional[np.ndarray] = None
 
 
 @dataclass
@@ -131,24 +140,25 @@ class PairPipeline:
         return cls(parts_model, part_categories, damage_model, damage_categories, device,
                    checkpoints={"partes": parts_checkpoint, "danos": damage_checkpoint})
 
-    def analyze_image(self, path: str, label: str, settings: PipelineSettings,
-                      file_name: Optional[str] = None, max_long_side: Optional[int] = None) -> ImageResult:
-        """M1 then M2+M3 on one photo file.
-
-        Args:
-            max_long_side: Long-side limit set by :meth:`analyze_pair` to
-                equalize A and B; ``None`` keeps the size.
+    def preprocess(self, path: str, label: str, settings: PipelineSettings, file_name: Optional[str] = None,
+                   max_long_side: Optional[int] = None, orientation: Optional[str] = None,
+                   reference=None) -> Tuple[PreprocessResult, float]:
+        """M1 on one photo file; returns the result and its wall time in seconds.
 
         Raises:
             ImageValidationError: when M1 rejects the file.
         """
         start = time.perf_counter()
         pre = preprocess_file(path, settings.preprocess, validate=settings.validate,
-                              max_long_side=max_long_side)
+                              max_long_side=max_long_side, orientation=orientation, reference=reference,
+                              label=f"Foto {label}" + (f" ({file_name})" if file_name else ""))
         if file_name:
             pre.metadata["archivo"] = file_name
-        m1_seconds = time.perf_counter() - start
+        return pre, time.perf_counter() - start
 
+    def detect(self, pre: PreprocessResult, label: str, settings: PipelineSettings,
+               m1_seconds: float = 0.0) -> ImageResult:
+        """M2+M3 on an image already through M1."""
         low = settings.hysteresis_threshold
         hysteresis = low is not None and low < settings.damage_threshold
         start = time.perf_counter()
@@ -163,7 +173,24 @@ class PairPipeline:
             analysis, support = split_support(analysis, settings.damage_threshold)
         m3_seconds = time.perf_counter() - start
         return ImageResult(image=pre.image, metadata=pre.metadata, analysis=analysis,
-                           seconds={"m1": round(m1_seconds, 2), "m2_m3": round(m3_seconds, 2)}, support=support)
+                           seconds={"m1": round(m1_seconds, 2), "m2_m3": round(m3_seconds, 2)}, support=support,
+                           vehicle_mask=pre.mask)
+
+    def analyze_image(self, path: str, label: str, settings: PipelineSettings,
+                      file_name: Optional[str] = None, max_long_side: Optional[int] = None,
+                      orientation: Optional[str] = None) -> ImageResult:
+        """M1 then M2+M3 on one photo file.
+
+        Args:
+            max_long_side: Long-side limit set by :meth:`analyze_pair` to
+                equalize A and B; ``None`` keeps the size.
+            orientation: Expected orientation of the session shot, if any.
+
+        Raises:
+            ImageValidationError: when M1 rejects the file.
+        """
+        pre, m1_seconds = self.preprocess(path, label, settings, file_name, max_long_side, orientation)
+        return self.detect(pre, label, settings, m1_seconds)
 
     def compare(self, result_a: ImageResult, result_b: ImageResult, settings: PipelineSettings,
                 force: bool = False) -> Tuple[dict, Optional[np.ndarray]]:
@@ -199,23 +226,61 @@ class PairPipeline:
 
     def analyze_pair(self, path_a: str, path_b: str, settings: Optional[PipelineSettings] = None,
                      name_a: Optional[str] = None, name_b: Optional[str] = None,
-                     force: bool = False) -> PairResult:
+                     force: bool = False, orientation: Optional[str] = None) -> PairResult:
         """Both photos of a rental through every module.
 
         Both files go through M1 before any detector runs, so a rejected
-        photo B does not cost an inference on A. With ``equalize_size`` the
-        larger photo is reduced to the long side of the other.
+        photo B does not cost an inference on A. With ``equalize_size`` (and
+        no Full HD) the larger photo is reduced to the long side of the
+        other. With ``match_pair`` B is matched to A's histogram.
+
+        Args:
+            orientation: Expected orientation of the session shot
+                (``"vertical"``/``"horizontal"``); ``None`` accepts either.
         """
         settings = settings or PipelineSettings()
+        config = settings.preprocess
         if settings.validate:
-            validate_image(path_a)
-            validate_image(path_b)
+            validate_image(path_a, required_short_side(config))
+            validate_image(path_b, required_short_side(config))
         limit_a = limit_b = None
-        if settings.equalize_size:
+        if settings.equalize_size and not config.full_hd:
             limit_a, limit_b = pair_max_long_sides(upright_size(inspect_image(path_a)),
                                                    upright_size(inspect_image(path_b)))
 
-        result_a = self.analyze_image(path_a, "A", settings, file_name=name_a, max_long_side=limit_a)
-        result_b = self.analyze_image(path_b, "B", settings, file_name=name_b, max_long_side=limit_b)
+        pre_a, seconds_a = self.preprocess(path_a, "A", settings, name_a, limit_a, orientation)
+        pre_b, seconds_b = self.preprocess(path_b, "B", settings, name_b, limit_b, orientation,
+                                           reference=pre_a.reference)
+        result_a = self.detect(pre_a, "A", settings, seconds_a)
+        result_b = self.detect(pre_b, "B", settings, seconds_b)
         comparison, change_map = self.compare(result_a, result_b, settings, force)
         return PairResult(a=result_a, b=result_b, comparison=comparison, change_map=change_map)
+
+    def analyze_session(self, shots: Sequence[Tuple[str, str, str]], settings: Optional[PipelineSettings] = None,
+                        force: bool = False, shot_table: Sequence[dict] = SHOTS) -> List[dict]:
+        """The 10 shots of an inspection session (web interface).
+
+        Args:
+            shots: ``(shot_id, path_a, path_b)`` in upload order; must match
+                ``shot_table`` exactly (:func:`src.m1_preprocessing.session.validate_session`).
+
+        Returns:
+            One ``{"toma", "estado", "motivo", "codigo", "resultado"}`` per
+            shot: ``estado`` is ``"ok"`` or ``"rechazada"``; ``motivo`` the
+            message for the user and ``codigo`` the error code (``None`` when
+            ok); ``resultado`` the :class:`PairResult` (``None`` when rejected).
+
+        Raises:
+            ImageValidationError: ``code="sesion"`` when the shots are not the expected ones.
+        """
+        validate_session([shot_id for shot_id, _, _ in shots], shot_table)
+        out = []
+        for shot_id, path_a, path_b in shots:
+            try:
+                result = self.analyze_pair(path_a, path_b, settings, force=force,
+                                           orientation=expected_orientation(shot_id, shot_table))
+                out.append({"toma": shot_id, "estado": "ok", "motivo": None, "codigo": None, "resultado": result})
+            except ImageValidationError as error:
+                out.append({"toma": shot_id, "estado": "rechazada", "motivo": str(error), "codigo": error.code,
+                            "resultado": None})
+        return out

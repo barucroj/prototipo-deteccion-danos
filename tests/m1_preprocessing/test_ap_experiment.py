@@ -16,7 +16,10 @@ pytest.importorskip("pycocotools")
 def test_variants_cover_raw_and_every_step_combination():
     assert VARIANTS[BASELINE] is None
     flags = {name: (cfg.specular, cfg.clahe) for name, cfg in VARIANTS.items() if cfg is not None}
-    assert flags == {"specular": (True, False), "clahe": (False, True), "both": (True, True)}
+    assert flags == {"specular": (True, False), "clahe": (False, True), "both": (True, True),
+                     "m1_v2": (False, True), "m1_v2_specular": (True, True)}
+    assert VARIANTS["m1_v2"].full_hd and VARIANTS["m1_v2"].framing == "full"
+    assert not VARIANTS["m1_v2"].vehicle and not VARIANTS["m1_v2"].flat_background
 
 
 def test_cli_defaults_to_test_split_and_all_variants():
