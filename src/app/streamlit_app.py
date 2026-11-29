@@ -24,6 +24,7 @@ from src.app.view import comparison_rows, damage_rows, part_rows, to_display  # 
 from src.detection_common.visualize import draw_detections  # noqa: E402
 from src.m1_preprocessing.pipeline import PreprocessConfig  # noqa: E402
 from src.m1_preprocessing.validation import ImageValidationError  # noqa: E402
+from src.m3_damage.assignment.analyze import DEFAULT_DAMAGE_THRESHOLD  # noqa: E402
 from src.m3_damage.assignment.merge import DEFAULT_MERGE_CONTAINMENT, DEFAULT_MERGE_IOU, MergeSettings  # noqa: E402
 from src.m3_damage.assignment.render import draw_analysis  # noqa: E402
 from src.m4_comparison.damages import DEFAULT_HYSTERESIS_THRESHOLD  # noqa: E402
@@ -54,7 +55,9 @@ def save_upload(upload, folder: str) -> str:
 def sidebar() -> PipelineSettings:
     st.sidebar.header("Configuración")
     st.sidebar.subheader("M1. Preprocesamiento")
-    validate = st.sidebar.checkbox("Exigir resolución mínima 1920×1080", value=True)
+    validate = st.sidebar.checkbox(
+        "Exigir tamaño mínimo (lado menor de 800 px)", value=True,
+        help="Los detectores reducen toda imagen a un lado menor de 800 px; una foto más chica se tendría que ampliar.")
     equalize_size = st.sidebar.checkbox(
         "Igualar el tamaño de A y B", value=True,
         help="Reduce la foto más grande al lado largo de la otra; la más chica nunca se agranda.")
@@ -65,7 +68,7 @@ def sidebar() -> PipelineSettings:
 
     st.sidebar.subheader("M2 / M3. Detección")
     part_threshold = st.sidebar.slider("Umbral de confianza de partes", 0.05, 0.95, 0.70, 0.05)
-    damage_threshold = st.sidebar.slider("Umbral de confianza de daños", 0.05, 0.95, 0.50, 0.05)
+    damage_threshold = st.sidebar.slider("Umbral de confianza de daños", 0.05, 0.95, DEFAULT_DAMAGE_THRESHOLD, 0.05)
     min_overlap = st.sidebar.slider(
         "Solapamiento mínimo daño→parte", 0.05, 0.95, 0.50, 0.05,
         help="Fracción del daño que debe caer dentro de una parte para asignársela.")

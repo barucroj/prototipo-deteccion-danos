@@ -1,0 +1,185 @@
+{
+  "imagen": "B",
+  "archivo": "p38_b3-accent-left-front-door_B.jpg",
+  "width": 896,
+  "height": 1195,
+  "umbral_partes": 0.7,
+  "umbral_danos": 0.75,
+  "umbral_solapamiento": 0.5,
+  "fusion": {
+    "activa": true,
+    "iou_minimo": 0.5,
+    "contencion_minima": 0.8
+  },
+  "partes": [
+    {
+      "id": "p-01",
+      "clase_parte": "glass",
+      "confianza": 0.999,
+      "bbox": [
+        299.7,
+        265.2,
+        725.8,
+        498.0
+      ],
+      "area_px": 73429
+    },
+    {
+      "id": "p-02",
+      "clase_parte": "door",
+      "confianza": 0.9986,
+      "bbox": [
+        148.7,
+        484.6,
+        761.7,
+        851.7
+      ],
+      "area_px": 210193
+    },
+    {
+      "id": "p-03",
+      "clase_parte": "glass",
+      "confianza": 0.9979,
+      "bbox": [
+        782.3,
+        252.6,
+        895.0,
+        462.7
+      ],
+      "area_px": 23255
+    },
+    {
+      "id": "p-04",
+      "clase_parte": "mirror",
+      "confianza": 0.9973,
+      "bbox": [
+        237.1,
+        415.5,
+        317.2,
+        508.2
+      ],
+      "area_px": 5812
+    },
+    {
+      "id": "p-05",
+      "clase_parte": "door",
+      "confianza": 0.9966,
+      "bbox": [
+        738.1,
+        457.6,
+        896.0,
+        830.5
+      ],
+      "area_px": 53658
+    },
+    {
+      "id": "p-06",
+      "clase_parte": "wheel",
+      "confianza": 0.9962,
+      "bbox": [
+        0.6,
+        727.5,
+        99.5,
+        979.9
+      ],
+      "area_px": 15936
+    },
+    {
+      "id": "p-07",
+      "clase_parte": "glass",
+      "confianza": 0.9756,
+      "bbox": [
+        138.7,
+        275.8,
+        445.0,
+        500.2
+      ],
+      "area_px": 1936
+    },
+    {
+      "id": "p-08",
+      "clase_parte": "door",
+      "confianza": 0.8344,
+      "bbox": [
+        3.2,
+        499.3,
+        184.8,
+        874.0
+      ],
+      "area_px": 46847
+    },
+    {
+      "id": "p-09",
+      "clase_parte": "fender",
+      "confianza": 0.8245,
+      "bbox": [
+        0.0,
+        481.8,
+        187.7,
+        885.2
+      ],
+      "area_px": 46389
+    },
+    {
+      "id": "p-10",
+      "clase_parte": "glass",
+      "confianza": 0.7107,
+      "bbox": [
+        195.8,
+        461.9,
+        242.6,
+        508.9
+      ],
+      "area_px": 919
+    }
+  ],
+  "danos": [
+    {
+      "id": "B-01",
+      "tipo": "scratch",
+      "confianza": 0.9199,
+      "bbox": [
+        163.0,
+        632.0,
+        754.0,
+        799.0
+      ],
+      "area_px": 81811,
+      "parte": "door",
+      "parte_id": "p-02",
+      "solapamiento": 0.9941,
+      "pos_relativa": [
+        0.5223,
+        0.6264
+      ],
+      "fusionados": [
+        "B-01",
+        "B-03",
+        "B-04",
+        "B-05"
+      ],
+      "mascara": "masks/B_B-01.png"
+    },
+    {
+      "id": "B-02",
+      "tipo": "scratch",
+      "confianza": 0.902,
+      "bbox": [
+        759.3,
+        582.9,
+        895.8,
+        709.4
+      ],
+      "area_px": 15166,
+      "parte": "door",
+      "parte_id": "p-05",
+      "solapamiento": 1.0,
+      "pos_relativa": [
+        0.5622,
+        0.5153
+      ],
+      "fusionados": null,
+      "mascara": "masks/B_B-02.png"
+    }
+  ]
+}

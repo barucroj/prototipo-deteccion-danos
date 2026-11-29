@@ -1,0 +1,44 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.9.13, pytest-8.4.2, pluggy-1.6.0 -- C:\Users\barucroj\Desktop\IPN\TTR\Code\prototipo-deteccion-danos\venv_cuda\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\barucroj\Desktop\IPN\TTR\Code\prototipo-deteccion-danos
+plugins: anyio-4.12.1
+collecting ... collected 23 items
+
+tests/system/test_integration.py::test_command_line_runs_the_whole_chain PASSED [  4%]
+tests/system/test_acceptance.py::test_rf01_accepts_a_jpg_and_png_pair PASSED [  8%]
+tests/system/test_acceptance.py::test_rf02_invalid_photo_is_reported_to_the_user[<lambda>-resolucion] PASSED [ 13%]
+tests/system/test_acceptance.py::test_rf02_invalid_photo_is_reported_to_the_user[<lambda>-ilegible] PASSED [ 17%]
+tests/system/test_acceptance.py::test_rf02_invalid_photo_is_reported_to_the_user[<lambda>-formato] PASSED [ 21%]
+tests/system/test_acceptance.py::test_rf03_exif_orientation_is_corrected_and_optical_steps_are_off PASSED [ 26%]
+tests/system/test_acceptance.py::test_rf04_parts_are_segmented_with_class_and_confidence PASSED [ 30%]
+tests/system/test_acceptance.py::test_rf05_damages_are_detected_with_type_mask_and_confidence PASSED [ 34%]
+tests/system/test_acceptance.py::test_rf06_rf07_damages_have_a_part_and_a_relative_position PASSED [ 39%]
+tests/system/test_acceptance.py::test_rf08_new_damage_is_reported_as_new PASSED [ 43%]
+tests/system/test_acceptance.py::test_rf08_pair_without_changes_reports_no_new_damage PASSED [ 47%]
+tests/system/test_acceptance.py::test_rf09_report_has_type_part_location_confidence_and_state PASSED [ 52%]
+tests/system/test_acceptance.py::test_rf10_web_interface_starts_without_errors PASSED [ 56%]
+tests/system/test_acceptance.py::test_rf11_different_views_are_blocked_and_can_be_forced PASSED [ 60%]
+tests/system/test_acceptance.py::test_rnf01_analysis_runs_without_network PASSED [ 65%]
+tests/system/test_acceptance.py::test_rnf03_one_pair_takes_well_under_the_time_budget PASSED [ 69%]
+tests/system/test_acceptance.py::test_rnf04_models_are_loaded_once_and_reused PASSED [ 73%]
+tests/system/test_acceptance.py::test_rnf05_results_record_models_thresholds_and_transformations PASSED [ 78%]
+tests/system/test_integration.py::test_m1_output_is_the_image_m2_m3_analyze PASSED [ 82%]
+tests/system/test_integration.py::test_m2_parts_have_the_fields_m3_needs PASSED [ 86%]
+tests/system/test_integration.py::test_m3_damages_are_assigned_to_m2_parts PASSED [ 91%]
+tests/system/test_integration.py::test_m4_classifies_every_m3_damage_exactly_once PASSED [ 95%]
+tests/system/test_integration.py::test_report_and_change_map_are_written PASSED [100%]
+
+- generated xml file: C:\Users\barucroj\Desktop\IPN\TTR\Code\prototipo-deteccion-danos\docs\pruebas\_corridas\sistema.xml -
+============================ slowest 10 durations =============================
+10.82s call     tests/system/test_integration.py::test_command_line_runs_the_whole_chain
+9.97s call     tests/system/test_acceptance.py::test_rf01_accepts_a_jpg_and_png_pair
+8.60s setup    tests/system/test_acceptance.py::test_rf01_accepts_a_jpg_and_png_pair
+7.57s setup    tests/system/test_acceptance.py::test_rf04_parts_are_segmented_with_class_and_confidence
+7.57s call     tests/system/test_acceptance.py::test_rnf04_models_are_loaded_once_and_reused
+3.66s setup    tests/system/test_acceptance.py::test_rf08_pair_without_changes_reports_no_new_damage
+3.27s call     tests/system/test_acceptance.py::test_rf11_different_views_are_blocked_and_can_be_forced
+3.18s call     tests/system/test_acceptance.py::test_rnf03_one_pair_takes_well_under_the_time_budget
+3.00s call     tests/system/test_acceptance.py::test_rnf01_analysis_runs_without_network
+1.85s call     tests/system/test_acceptance.py::test_rf10_web_interface_starts_without_errors
+======================== 23 passed in 61.09s (0:01:01) ========================

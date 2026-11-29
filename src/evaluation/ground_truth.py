@@ -24,7 +24,8 @@ from src.m4_comparison.damages import NO_VISIBLE, NUEVO, PREEXISTENTE
 
 IMAGES_SUBDIR = "images"
 ANNOTATIONS_FILE = os.path.join("annotations", "instances_images.json")
-PAIR_FILE_PATTERN = re.compile(r"^(p\d+)_(.+)_([AB])\.(?:jpe?g|png)$", re.IGNORECASE)
+# The view excludes path separators: the name is joined to ``images/`` and must not leave it.
+PAIR_FILE_PATTERN = re.compile(r"^(p\d+)_([^/\\]+)_([AB])\.(?:jpe?g|png)$", re.IGNORECASE)
 DAMAGE_ID_ATTRIBUTE = "dano_id"
 
 

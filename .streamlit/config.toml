@@ -1,0 +1,17 @@
+# Interface theme of src/app/streamlit_app_v2.py. Fixed to light so the text keeps its
+# contrast even when the browser is in dark mode (the page CSS assumes a light background).
+# Streamlit reads this file when it is started from the project root.
+
+[theme]
+base = "light"
+primaryColor = "#6c1d45"
+backgroundColor = "#faf9f6"
+secondaryBackgroundColor = "#f0ede6"
+textColor = "#1f2328"
+
+[client]
+# Hides the "Deploy" button and the developer menu, which are in English.
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false

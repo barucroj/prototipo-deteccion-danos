@@ -179,4 +179,4 @@ Mezcla con Roboflow (decidido 2026-11-06): SI, para entrenar car_parts/v3_mix
   (solo Roboflow train). Ambos eligen la epoca con el val de los dos (32 + 98)
   por mask AP. Archivos mezclados: python -m src.m2_parts.mix_dataset ->
   data/raw/parts_mix_coco/. Regla de adopcion y comandos: seccion 8 de
-  docs/m2_m3_reentrenar_modelos.txt.
+  docs/entrenamiento/m2_m3_reentrenar_modelos.txt.
