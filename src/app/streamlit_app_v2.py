@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import tempfile
+from dataclasses import replace
 
 import cv2
 import numpy as np
@@ -22,11 +23,11 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from src.app.guide import example_preview, guide_page, states_legend, steps  # noqa: E402
-from src.app.view import (comparison_rows, damage_label, damage_rows, part_rows, to_display,  # noqa: E402
-                          uploads_key)
+from src.app.view import (comparison_rows, damage_label, damage_rows, orientation_label, part_rows,  # noqa: E402
+                          thumbnail, to_display, uploads_key)
 from src.detection_common.visualize import draw_detections, put_label  # noqa: E402
-from src.m1_preprocessing.pipeline import PreprocessConfig  # noqa: E402
-from src.m1_preprocessing.validation import ImageValidationError  # noqa: E402
+from src.m1_preprocessing.pipeline import APP_CONFIG  # noqa: E402
+from src.m1_preprocessing.validation import ImageValidationError, full_hd_problem  # noqa: E402
 from src.m3_damage.assignment.analyze import DEFAULT_DAMAGE_THRESHOLD, DEFAULT_PART_THRESHOLD  # noqa: E402
 from src.m3_damage.assignment.merge import DEFAULT_MERGE_CONTAINMENT, DEFAULT_MERGE_IOU, MergeSettings  # noqa: E402
 from src.m4_comparison.damages import (DEFAULT_DAMAGE_MAX_DISTANCE, DEFAULT_HYSTERESIS_THRESHOLD,  # noqa: E402
@@ -38,7 +39,7 @@ from src.m4_comparison.view_check import DEFAULT_MIN_VIEW_OVERLAP, DEFAULT_MIN_V
 from src.pipeline.orchestrator import (DEFAULT_DAMAGE_CHECKPOINT, DEFAULT_PARTS_CHECKPOINT,  # noqa: E402
                                        PairPipeline, PipelineSettings)
 
-#: Part classes of car_parts/v3_mix -> label shown to the user.
+#: Part classes of car_parts/v4_mix_m1v2 (same 10 as v3_mix) -> label shown to the user.
 PART_LABELS = {"bumper": "Defensa", "door": "Puerta", "fender": "Salpicadera", "glass": "Cristal",
                "grille": "Parrilla", "hood": "Cofre", "light": "Faro / calavera", "mirror": "Espejo",
                "trunk": "Cajuela", "wheel": "Rueda"}
@@ -49,10 +50,14 @@ FILL_ALPHA = {NUEVO: 0.5, PREEXISTENTE: 0.3, NO_VISIBLE: 0.0}
 
 #: Every setting with its default; the keys are the session_state keys of the widgets.
 DEFAULTS = {
-    "cfg_validate": True,
-    "cfg_equalize": True,
+    "cfg_full_hd_quality": True,
+    "cfg_white_balance": True,
+    "cfg_auto_gamma": True,
+    "cfg_denoise": True,
+    "cfg_match_pair": True,
+    "cfg_flat_background": True,
+    "cfg_clahe": True,
     "cfg_specular": False,
-    "cfg_clahe": False,
     "cfg_part_threshold": float(DEFAULT_PART_THRESHOLD),
     "cfg_damage_threshold": float(DEFAULT_DAMAGE_THRESHOLD),
     "cfg_min_overlap": 0.50,
@@ -133,8 +138,10 @@ def reset_settings() -> None:
 def current_settings() -> PipelineSettings:
     s = st.session_state
     return PipelineSettings(
-        preprocess=PreprocessConfig(specular=s.cfg_specular, clahe=s.cfg_clahe),
-        validate=s.cfg_validate, equalize_size=s.cfg_equalize,
+        preprocess=replace(APP_CONFIG, require_full_hd=s.cfg_full_hd_quality, white_balance=s.cfg_white_balance,
+                           auto_gamma=s.cfg_auto_gamma, denoise_dark=s.cfg_denoise, match_pair=s.cfg_match_pair,
+                           flat_background=s.cfg_flat_background, clahe=s.cfg_clahe, specular=s.cfg_specular),
+        validate=True,
         part_threshold=s.cfg_part_threshold, damage_threshold=s.cfg_damage_threshold,
         min_overlap=s.cfg_min_overlap,
         merge=MergeSettings(s.cfg_merge, s.cfg_merge_iou, s.cfg_merge_containment),
@@ -284,17 +291,25 @@ def settings_page() -> None:
 
     with st.container(border=True):
         st.subheader("Preparación de las fotos")
-        st.checkbox("Exigir resolución mínima (1920 × 1080)", key="cfg_validate")
-        effect("Rechaza fotos pequeñas antes de analizarlas. Apagarlo permite probar con fotos de menor "
-               "resolución, donde los daños pequeños se ven peor.")
-        st.checkbox("Igualar el tamaño de A y B", key="cfg_equalize")
-        effect("Reduce la foto más grande al tamaño de la otra, sin recortarla ni agrandar la pequeña. Así las "
-               "dos se analizan a la misma escala. Se recomienda dejarlo encendido.")
+        st.checkbox("Calidad Full HD (exigir al menos 1920 × 1080)", key="cfg_full_hd_quality")
+        effect("Toda foto se lleva a Full HD: 1920 × 1080 si es horizontal y 1080 × 1920 si es vertical (lo decide "
+               "su lado más largo), completa y con bandas grises si su proporción es distinta. <b>Encendido</b>: solo "
+               "se aceptan fotos de al menos ese tamaño, que solo se reducen. <b>Apagado</b>: se aceptan fotos más "
+               "pequeñas y se amplían, pero se rechaza la que necesite ampliarse ×2 o más, porque tres de cada cuatro "
+               "píxeles serían inventados.")
+        st.markdown("**Ajustes ópticos**")
         cols = st.columns(2)
+        cols[0].checkbox("Balance de blancos", key="cfg_white_balance")
+        cols[1].checkbox("Aclarar fotos oscuras (gamma)", key="cfg_auto_gamma")
+        cols[0].checkbox("Reducir ruido en fotos oscuras", key="cfg_denoise")
+        cols[1].checkbox("Igualar los colores de B con los de A", key="cfg_match_pair")
+        cols[0].checkbox("Fondo gris uniforme (quitar el fondo)", key="cfg_flat_background")
+        cols[1].checkbox("Mejorar contraste del vehículo (CLAHE)", key="cfg_clahe")
         cols[0].checkbox("Reducir reflejos", key="cfg_specular")
-        cols[1].checkbox("Mejorar contraste (CLAHE)", key="cfg_clahe")
-        effect("Los modelos se entrenaron con fotos sin estos filtros. En las pruebas, <b>los dos empeoraron</b> "
-               "la detección de daños, por eso están apagados.")
+        effect("El sistema localiza el vehículo en cada foto y rechaza la foto si no encuentra uno. El balance de "
+               "blancos, la gamma y la igualación de B con A reducen las diferencias de luz entre las dos fotos; el "
+               "fondo gris evita detecciones fuera del vehículo. <b>Reducir reflejos</b> está apagado porque en las "
+               "pruebas empeoró la detección de daños. Si un ajuste empeora el resultado con tus fotos, apágalo.")
 
 
 # ---------------------------------------------------------------- page: analysis
@@ -308,7 +323,8 @@ def save_upload(upload, folder: str) -> str:
 
 
 def settings_chips(settings: PipelineSettings) -> None:
-    chips = [f"Daños ≥ {settings.damage_threshold:.2f}",
+    chips = ["Calidad Full HD" if settings.preprocess.require_full_hd else "Full HD: ampliación menor a ×2",
+             f"Daños ≥ {settings.damage_threshold:.2f}",
              (f"Preexistentes ≥ {settings.hysteresis_threshold:.2f}" if settings.hysteresis_threshold is not None
               else "Preexistentes: sin confianza reducida"),
              f"Partes ≥ {settings.part_threshold:.2f}",
@@ -464,6 +480,22 @@ def empty_state() -> None:
             st.page_link(PAGES["guide"], label="Ver la guía completa", icon=":material/menu_book:")
 
 
+def upload_preview(column, upload, strict: bool, max_upscale: float) -> None:
+    """Thumbnail of an uploaded photo with its size and orientation, and a warning if it will be rejected."""
+    if upload is None:
+        return
+    preview = thumbnail(upload.getvalue())
+    if preview is None:
+        column.warning("No se pudo leer la imagen: revisa que sea un JPG o PNG válido.")
+        return
+    image, (width, height) = preview
+    column.image(image, caption=f"{upload.name} · {width} × {height} · {orientation_label(width, height)}",
+                 width=260)
+    problem = full_hd_problem(width, height, strict, max_upscale)
+    if problem:
+        column.warning(f"Esta foto será rechazada: {problem}")
+
+
 def analysis_page() -> None:
     st.title("Análisis de un par de fotos")
     st.markdown('<div class="subtitle">Sube la foto de la entrega (A) y la de la devolución (B), tomadas desde la '
@@ -476,6 +508,8 @@ def analysis_page() -> None:
         upload_a = cols[0].file_uploader("Foto A · antes (entrega)", type=["jpg", "jpeg", "png"], key="upload_a")
         upload_b = cols[1].file_uploader("Foto B · después (devolución)", type=["jpg", "jpeg", "png"],
                                          key="upload_b")
+        for column, upload in ((cols[0], upload_a), (cols[1], upload_b)):
+            upload_preview(column, upload, settings.preprocess.require_full_hd, settings.preprocess.max_upscale)
         bottom = st.columns([3, 1], vertical_alignment="center")
         with bottom[0]:
             settings_chips(settings)

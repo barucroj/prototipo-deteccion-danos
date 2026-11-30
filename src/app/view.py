@@ -82,6 +82,32 @@ def uploads_key(upload_a, upload_b) -> Optional[Tuple[str, str]]:
     return upload_a.file_id, upload_b.file_id
 
 
+def thumbnail(data: bytes, max_side: int = 360) -> Optional[Tuple[np.ndarray, Tuple[int, int]]]:
+    """Small upright RGB preview of an uploaded photo and its upright ``(width, height)``.
+
+    Shown under each uploader so the user sees which photo was loaded before
+    analyzing. ``None`` when the bytes are not a readable image (the analysis
+    reports that case with its own message).
+    """
+    from io import BytesIO
+
+    from PIL import Image, ImageOps
+
+    try:
+        with Image.open(BytesIO(data)) as image:
+            upright = ImageOps.exif_transpose(image)
+            size = upright.size
+            upright.thumbnail((max_side, max_side))
+            return np.asarray(upright.convert("RGB")), size
+    except Exception:  # noqa: BLE001 - any unreadable upload just gets no preview
+        return None
+
+
+def orientation_label(width: int, height: int) -> str:
+    """How the orientation of a ``width``x``height`` photo is shown to the user."""
+    return "vertical" if height > width else "horizontal" if width > height else "cuadrada"
+
+
 def to_display(image_bgr: np.ndarray, max_side: int = 1600) -> np.ndarray:
     """RGB copy no larger than ``max_side``: a 12 MP photo is slow to send to the browser."""
     height, width = image_bgr.shape[:2]

@@ -22,7 +22,8 @@ STEPS = [
      "vehículo completo en el cuadro."),
     ("Súbelas",
      "En la página <b>Análisis</b>, A a la izquierda y B a la derecha, con «Seleccionar archivo» o "
-     "arrastrándolas. JPG o PNG, mínimo 1920 × 1080."),
+     "arrastrándolas. JPG o PNG de al menos 1920 × 1080 (o 1080 × 1920 si es vertical). Debajo de "
+     "cada campo aparece una miniatura de la foto cargada."),
     ("Pulsa «Analizar»",
      "El sistema detecta las partes y los daños de las dos fotos y los compara. Tarda unos segundos."),
     ("Revisa el resultado",
@@ -87,7 +88,7 @@ TIPS = [
     "Toma A y B desde el mismo lugar, a la misma altura y con el mismo encuadre.",
     "Evita sombras fuertes, reflejos directos del sol y fotos movidas.",
     "Que el vehículo ocupe casi todo el cuadro; si se ve otro coche u otra vista, el par se bloquea.",
-    "Usa la resolución completa de la cámara (mínimo 1920 × 1080) y archivos de hasta 200 MB.",
+    "Usa la resolución completa de la cámara (al menos 1920 × 1080, o 1080 × 1920 en vertical) y archivos de hasta 200 MB.",
 ]
 
 CSS = """

@@ -64,3 +64,20 @@ def test_uploads_key_identifies_the_pair_and_needs_both_photos():
     assert uploads_key(upload("a1"), upload("b1")) != uploads_key(upload("a1"), upload("b2"))
     assert uploads_key(upload("a1"), None) is None
     assert uploads_key(None, upload("b1")) is None
+
+
+def test_thumbnail_is_small_upright_and_reports_the_upright_size():
+    from io import BytesIO
+
+    from PIL import Image
+
+    from src.app.view import orientation_label, thumbnail
+
+    exif = Image.Exif()
+    exif[0x0112] = 6  # stored landscape, shown portrait
+    buffer = BytesIO()
+    Image.fromarray(np.zeros((1080, 1920, 3), dtype=np.uint8)).save(buffer, format="JPEG", exif=exif)
+    image, size = thumbnail(buffer.getvalue(), max_side=360)
+    assert size == (1080, 1920) and max(image.shape[:2]) == 360 and image.shape[0] > image.shape[1]
+    assert orientation_label(*size) == "vertical"
+    assert thumbnail(b"not an image") is None
