@@ -144,3 +144,21 @@ CARPARTS_SEG_10_CONFIG = replace(
     default_output="",
     class_map=CLASS_MAP_CARPARTS_SEG,
 )
+
+#: Data preprocessed with M1 v2 (``scripts/preprocess_training_data.py``), layout
+#: ``data/processed/partes/{train,val,test}/{img,annotations}``. Same recipe and
+#: classes as :data:`MASK_MIX_CONFIG`; the images are already preprocessed, so
+#: train it without ``--preprocess``.
+MASK_MIX_M1V2_CONFIG = replace(
+    MASK_MIX_CONFIG,
+    description="car-parts instance segmentation, 10 classes, Roboflow + HITL train, M1 v2 data",
+    data_root=os.path.join("data", "processed", "partes"),
+    splits={
+        "train": (os.path.join("train", "img"), os.path.join("train", "annotations", "mix_10clases.json")),
+        "train_roboflow": (os.path.join("train", "img"),
+                           os.path.join("train", "annotations", "mix_10clases_solo_roboflow.json")),
+        "val": (os.path.join("val", "img"), os.path.join("val", "annotations", "mix_10clases.json")),
+        "test": (os.path.join("test", "img"), os.path.join("test", "annotations", "mix_10clases.json")),
+    },
+    default_output=os.path.join("models", "checkpoints", "car_parts", "v4_mix_m1v2"),
+)

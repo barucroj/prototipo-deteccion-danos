@@ -58,3 +58,24 @@ CONFIG = DetectorConfig(
     # by mask AP. damage/v1 was selected by box AP (its best epoch was the same).
     default_select_by="segm",
 )
+
+#: CarDD preprocessed with M1 v2 (``scripts/preprocess_training_data.py``), layout
+#: ``data/processed/danos/{train,val,test}/{img,annotations}``. Same recipe as
+#: :data:`CONFIG`; the images are already preprocessed, so train it without ``--preprocess``.
+CONFIG_M1V2 = DetectorConfig(
+    name="damage",
+    description="vehicle damage detector (6 CarDD damage types, with masks), M1 v2 data",
+    data_root=os.path.join("data", "processed", "danos"),
+    splits={p: (os.path.join(p, "img"), os.path.join(p, "annotations", "cardd.json")) for p in ("train", "val", "test")},
+    train_split="train",
+    val_split="val",
+    test_split="test",
+    exclude_category_ids=frozenset(),
+    with_masks=True,
+    arch="mask_rcnn",
+    default_output=os.path.join("models", "checkpoints", "damage", "v3_m1v2"),
+    default_epochs=12,
+    default_batch_size=2,
+    default_lr=0.005,
+    default_select_by="segm",
+)
