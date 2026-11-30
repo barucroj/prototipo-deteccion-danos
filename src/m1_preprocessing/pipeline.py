@@ -11,8 +11,8 @@ removal only, original size). The full pipeline, in order:
    rejected (:mod:`src.m1_preprocessing.vehicle_seg`);
 4. ``white_balance`` (gray world on the whole scene) and ``auto_gamma``
    (only when the photo is dark) — point operations, before the resize;
-5. ``full_hd``: exactly 1080x1920 (portrait) or 1920x1080 (landscape),
-   without distortion; enlargements beyond ``max_upscale`` are rejected
+5. ``full_hd``: exactly 1080x1920 (portrait), 1920x1080 (landscape) or
+   1080x1080 (square), inferred from the photo, without distortion; enlargements beyond ``max_upscale`` are rejected
    (:mod:`src.m1_preprocessing.full_hd`). Without it, only inside a pair: the
    larger photo of A/B is reduced to the long side of the other
    (:mod:`src.m1_preprocessing.pair_size`);
@@ -55,7 +55,7 @@ from src.m1_preprocessing.normalization import apply_clahe_rgb
 from src.m1_preprocessing.pair_size import limit_long_side
 from src.m1_preprocessing.specular_removal import ShenParams, remove_specular_highlights
 from src.m1_preprocessing.validation import (MIN_SHORT_SIDE, ImageInfo, ImageValidationError,
-                                             inspect_image, validate_image)
+                                             inspect_image, validate_full_hd, validate_image)
 
 #: Neutral gray (ImageNet mean), RGB.
 BACKGROUND_RGB = (124, 116, 104)
@@ -75,12 +75,16 @@ class PreprocessConfig:
         auto_gamma / gamma_target: Brighten dark photos up to this median luminance.
         dark_luminance: Mean luminance below which a photo counts as dark
             (gamma and denoise only act on dark photos).
-        full_hd: Resize to exact Full HD (1080x1920 portrait / 1920x1080 landscape).
+        full_hd: Resize to exact Full HD (1080x1920 portrait / 1920x1080 landscape /
+            1080x1080 square), the orientation inferred from the photo.
         framing: ``"vehicle"`` (window centered on the car) or ``"full"``
             (whole photo with bands); see :mod:`src.m1_preprocessing.full_hd`.
         vehicle_margin: Margin around the vehicle box in ``"vehicle"`` framing.
-        max_upscale: Largest accepted enlargement when validating (2.0: see
-            :data:`src.m1_preprocessing.full_hd.MAX_UPSCALE`).
+        max_upscale: When validating, enlargements of this factor or more are
+            rejected (2.0: see :data:`src.m1_preprocessing.full_hd.MAX_UPSCALE`).
+        require_full_hd: When validating, accept only photos at least Full HD
+            in their orientation (1920x1080 / 1080x1920 / 1080x1080), so they
+            are only ever reduced ("Calidad Full HD" in the web interface).
         denoise_dark / noise_sigma_max / denoise_h: Denoise dark photos whose
             estimated noise sigma (at Full HD) exceeds ``noise_sigma_max``.
         vehicle: Detect the vehicle and compute its mask (U2-Net). Needs the
@@ -106,6 +110,7 @@ class PreprocessConfig:
     framing: str = "vehicle"
     vehicle_margin: float = 0.08
     max_upscale: float = fhd.MAX_UPSCALE
+    require_full_hd: bool = False
     denoise_dark: bool = False
     noise_sigma_max: float = 3.0
     denoise_h: float = 5.0
@@ -131,6 +136,9 @@ TRAINING_CONFIG = PreprocessConfig(specular=False, clahe=True, white_balance=Tru
 #: Inference (web interface): the training steps plus vehicle check, mask, B->A matching and gray background.
 INFERENCE_CONFIG = replace(TRAINING_CONFIG, framing="vehicle", vehicle=True, match_pair=True,
                            flat_background=True)
+#: Web interface: the inference steps with the whole photo in the frame (gray bands, nothing cut)
+#: and "Calidad Full HD" on, i.e. only photos of at least 1920x1080 (or 1080x1920).
+APP_CONFIG = replace(INFERENCE_CONFIG, framing="full", require_full_hd=True)
 
 
 @dataclass
@@ -164,6 +172,25 @@ class M1Output:
     reference: Optional[Tuple[np.ndarray, Optional[np.ndarray]]] = None
 
 
+def validate_file(path: str, config: Optional[PreprocessConfig] = None,
+                  min_short_side: Optional[int] = None) -> ImageInfo:
+    """The entry check of a photo file for ``config``, before it is loaded.
+
+    With ``full_hd`` the size rule is that of Full HD
+    (:func:`src.m1_preprocessing.validation.validate_full_hd`): at least Full HD
+    with ``require_full_hd``, otherwise an enlargement smaller than
+    ``max_upscale``. Without it, a short side of ``min_short_side`` (by default
+    :func:`required_short_side`).
+
+    Raises:
+        ImageValidationError: when the file fails a check.
+    """
+    config = config or PreprocessConfig()
+    if config.full_hd and min_short_side is None:
+        return validate_full_hd(path, config.require_full_hd, config.max_upscale)
+    return validate_image(path, required_short_side(config) if min_short_side is None else min_short_side)
+
+
 def required_short_side(config: Optional[PreprocessConfig] = None) -> int:
     """Minimum short side checked on the file: 800 px, or what ``max_upscale`` allows with ``full_hd`` (540 px)."""
     config = config or PreprocessConfig()
@@ -189,15 +216,12 @@ def load_image(path: str) -> Tuple[np.ndarray, ImageInfo]:
 
 
 def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
-           orientation: Optional[str] = None,
            reference: Optional[Tuple[np.ndarray, Optional[np.ndarray]]] = None,
            validate: bool = False, segmenter=None, label: str = "La foto") -> M1Output:
     """Run the steps of M1 after loading on an image already in memory.
 
     Args:
         image_bgr: (H, W, 3) uint8 BGR image, upright.
-        orientation: Output orientation for ``full_hd`` (``"vertical"`` /
-            ``"horizontal"``); ``None`` reads it from the image.
         reference: ``(image, mask)`` of photo A for ``match_pair``.
         validate: Reject (raise) on a missing vehicle or a too large enlargement.
             Off for dataset images.
@@ -258,18 +282,22 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
 
     # 5. Full HD.
     params = None
+    valid = None  # region of the Full HD frame covered by the photo (None = all of it)
     if config.full_hd:
         box = dets[0]["box"] if dets else None
-        params = fhd.plan(image.shape, orientation, box, config.framing, config.vehicle_margin)
-        if validate and params["escala"] > config.max_upscale:
+        params = fhd.plan(image.shape, box, config.framing, config.vehicle_margin)
+        if validate and params["escala"] >= config.max_upscale:
             h, w = image.shape[:2]
             raise ImageValidationError(
                 "resolucion",
                 f"{label}: {w}×{h} es demasiado pequeña; llevarla a Full HD la ampliaría "
-                f"×{params['escala']:.2f} (máximo ×{config.max_upscale:g}) y los detalles serían inventados.")
+                f"×{params['escala']:.2f} (se aceptan ampliaciones menores a ×{config.max_upscale:g}) "
+                f"y los detalles serían inventados.")
         if params["ampliada"]:
             warnings.append(f"Imagen menor a Full HD: se amplió ×{params['escala']:.2f}.")
         image = fhd.apply_plan(image, params, fill_rgb=config.background_rgb)
+        if params["bandas"]:
+            valid = fhd.apply_plan(np.full(image_bgr.shape[:2], 255, np.uint8), params, is_mask=True)
         if mask is not None:
             mask = fhd.apply_plan(mask, params, is_mask=True)
         steps.append({"nombre": fhd.STEP_NAME, "parametros": params})
@@ -309,6 +337,9 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
         on_vehicle = config.clahe_on_vehicle and mask is not None
         if on_vehicle:
             image = photometry.clahe_masked(image, mask, config.clahe_clip_limit, config.clahe_tile_grid)
+        elif valid is not None:
+            # Only on the photo: tiles mixing photo and band would leave gradients on the flat band.
+            image = photometry.clahe_masked(image, valid, config.clahe_clip_limit, config.clahe_tile_grid)
         else:
             image = apply_clahe_rgb(image, clip_limit=config.clahe_clip_limit,
                                     tile_grid_size=tuple(config.clahe_tile_grid))
@@ -349,7 +380,6 @@ def preprocess_image(image_bgr: np.ndarray,
 def preprocess_file(path: str, config: Optional[PreprocessConfig] = None, validate: bool = True,
                     min_short_side: Optional[int] = None,
                     max_long_side: Optional[int] = None, *,
-                    orientation: Optional[str] = None,
                     reference: Optional[Tuple[np.ndarray, Optional[np.ndarray]]] = None,
                     label: Optional[str] = None, segmenter=None) -> PreprocessResult:
     """M1 end to end for one photo file.
@@ -366,9 +396,6 @@ def preprocess_file(path: str, config: Optional[PreprocessConfig] = None, valida
             optical steps (step ``igualar_tamano_par``); ``None`` keeps it.
             The orchestrator sets it to equalize A and B. Ignored with
             ``full_hd``, which already gives both photos the same size.
-        orientation: Expected orientation (``"vertical"``/``"horizontal"``),
-            from the session shot. With ``validate`` a photo with the other
-            orientation is rejected; it also fixes the Full HD frame.
         reference: ``PreprocessResult.reference`` of photo A, for ``match_pair``.
         label: How the photo is named in error messages (default: file name).
 
@@ -392,12 +419,8 @@ def preprocess_file(path: str, config: Optional[PreprocessConfig] = None, valida
     config = config or PreprocessConfig()
     name = os.path.basename(path)
     if validate:
-        validate_image(path, required_short_side(config) if min_short_side is None else min_short_side)
+        validate_file(path, config, min_short_side)
     image, info = load_image(path)
-
-    if validate and orientation is not None:
-        from src.m1_preprocessing.session import check_orientation
-        check_orientation(image, orientation, label or name)
 
     steps: List[dict] = []
     if info.exif_orientation != 1:
@@ -407,7 +430,7 @@ def preprocess_file(path: str, config: Optional[PreprocessConfig] = None, valida
         image, resize_step = limit_long_side(image, max_long_side)
         if resize_step:
             steps.append(resize_step)
-    out = run_m1(image, config, orientation=orientation, reference=reference, validate=validate,
+    out = run_m1(image, config, reference=reference, validate=validate,
                  segmenter=segmenter, label=label or name)
     steps.extend(out.steps)
 

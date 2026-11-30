@@ -99,7 +99,7 @@ def match_histogram(image_bgr: np.ndarray, mask: Optional[np.ndarray],
     L = lab[:, :, 0]
     lut = np.clip(np.searchsorted(_cdf(ref_L, rm), _cdf(L, m), side="left"), 0, 255).astype(np.uint8)
     lab[:, :, 0] = np.where(m, lut[L], L)
-    return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+    return np.where(m[..., None], cv2.cvtColor(lab, cv2.COLOR_LAB2BGR), image_bgr)
 
 
 def clahe_masked(image_bgr: np.ndarray, mask: np.ndarray, clip_limit: float = 2.0,
@@ -118,7 +118,8 @@ def clahe_masked(image_bgr: np.ndarray, mask: np.ndarray, clip_limit: float = 2.
     tmp[~m] = int(L[m].mean())
     out = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=tuple(tile_grid_size)).apply(tmp)
     lab[:, :, 0] = np.where(m, out, L)
-    return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+    # Outside the mask the original pixels, exactly (the LAB round trip is off by one).
+    return np.where(m[..., None], cv2.cvtColor(lab, cv2.COLOR_LAB2BGR), image_bgr)
 
 
 def flat_background(image_bgr: np.ndarray, mask: np.ndarray, color_rgb=(124, 116, 104),

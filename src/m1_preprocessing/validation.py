@@ -4,7 +4,9 @@ Checked before anything is processed, so a bad file is reported to the user
 instead of failing somewhere inside a detector:
 
 * the file is a real JPG or PNG — decided from its content, not its extension;
-* its short side is at least 800 px.
+* its short side is at least 800 px; or, when M1 brings it to Full HD
+  (:func:`validate_full_hd`), it is at least Full HD ("Calidad Full HD") or
+  needs an enlargement smaller than x2.
 
 The minimum follows the detectors, not the camera: the Mask R-CNN models of
 torchvision rescale every image to a short side of 800 px, so a smaller photo
@@ -23,6 +25,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from typing import Optional
 
 from PIL import Image, UnidentifiedImageError
 
@@ -94,6 +97,51 @@ def inspect_image(path: str) -> ImageInfo:
         orientation = 1
     return ImageInfo(path=path, format=ALLOWED_FORMATS[pil_format], width=width, height=height,
                      exif_orientation=orientation)
+
+
+def upright(info: ImageInfo) -> tuple:
+    """``(width, height)`` after the EXIF rotation: the orientation the user sees."""
+    if info.exif_orientation in (5, 6, 7, 8):
+        return info.height, info.width
+    return info.width, info.height
+
+
+def full_hd_problem(width: int, height: int, strict: bool, max_upscale: float) -> Optional[str]:
+    """Why an upright ``width``x``height`` photo cannot become Full HD; ``None`` if it can.
+
+    The orientation comes from the longest side: 1920x1080 (horizontal),
+    1080x1920 (vertical) or 1080x1080 (square). With ``strict`` ("Calidad Full
+    HD") the photo must be at least that size, so it is only ever reduced.
+    Otherwise it may be enlarged, but by less than ``max_upscale``: from x2 on
+    three out of four output pixels would be made up by the interpolation.
+    The scale is that of the whole photo fitted into the frame (framing "full").
+    """
+    from src.m1_preprocessing.full_hd import fhd_size, orientation_from_size
+
+    orientation = orientation_from_size(width, height)
+    target_w, target_h = fhd_size(orientation)
+    if strict and (width < target_w or height < target_h):
+        return (f"tamaño {width}×{height} menor a Full HD; con «Calidad Full HD» una foto {orientation} "
+                f"debe medir al menos {target_w}×{target_h}.")
+    scale = min(target_w / width, target_h / height)
+    if scale >= max_upscale:
+        return (f"tamaño {width}×{height} demasiado pequeño; llevarla a Full HD ({target_w}×{target_h}) "
+                f"la ampliaría ×{scale:.2f} y se aceptan ampliaciones menores a ×{max_upscale:g}, "
+                f"porque los detalles serían inventados.")
+    return None
+
+
+def validate_full_hd(path: str, strict: bool, max_upscale: float) -> ImageInfo:
+    """:func:`inspect_image` plus :func:`full_hd_problem` on the upright size.
+
+    Raises:
+        ImageValidationError: ``code="resolucion"`` when the size is not accepted.
+    """
+    info = inspect_image(path)
+    problem = full_hd_problem(*upright(info), strict=strict, max_upscale=max_upscale)
+    if problem:
+        raise ImageValidationError("resolucion", f"{os.path.basename(path)}: {problem}")
+    return info
 
 
 def validate_image(path: str, min_short_side: int = MIN_SHORT_SIDE) -> ImageInfo:

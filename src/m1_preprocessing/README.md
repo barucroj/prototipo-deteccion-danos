@@ -24,8 +24,13 @@ Reentrenar: `--preprocess m1_v2` (o `m1_v2_specular`) en el trainer compartido. 
 
 ## Orientación y tamaño
 
-- `full_hd.fhd_size(orientation)`: `"vertical"` → (1080, 1920); `"horizontal"` → (1920, 1080).
-- En una sesión, la orientación viene de la tabla de tomas (`session.SHOTS`: I1–I3 y D1–D3 verticales a 1.5 m; F y T horizontales a 2.5 m). Una foto con otra orientación se rechaza (`orientacion`). Fuera de una sesión se lee de la foto (alto > ancho = vertical).
+La orientación siempre se infiere de la foto (después de aplicar EXIF), comparando sus lados (`full_hd.orientation_from_size`):
+
+- alto > ancho → vertical → 1080×1920
+- ancho > alto → horizontal → 1920×1080
+- ancho = alto → cuadrada → 1080×1080
+
+La tabla de tomas (`session.SHOTS`: I1–I3, D1–D3, F, T) solo valida que la sesión esté completa y en orden; no impone la orientación.
 
 ## Umbral de resolución (`full_hd.MAX_UPSCALE = 2.0`)
 
@@ -33,7 +38,7 @@ Una foto menor a Full HD se amplía, pero solo hasta ×2. Una ampliación ×s so
 
 ## Errores para el usuario
 
-`ImageValidationError(code, message)`; `str(error)` es el mensaje que muestra la interfaz. Códigos: `no_encontrado`, `ilegible`, `formato`, `resolucion`, `orientacion`, `sin_vehiculo`, `sesion`. Las advertencias (p. ej. "se amplió ×1.6") van en `metadata["advertencias"]`.
+`ImageValidationError(code, message)`; `str(error)` es el mensaje que muestra la interfaz. Códigos: `no_encontrado`, `ilegible`, `formato`, `resolucion`, `sin_vehiculo`, `sesion`. Las advertencias (p. ej. "se amplió ×1.6") van en `metadata["advertencias"]`.
 
 ## Modelos (no van a git; `models/checkpoints/vehicle_seg/`)
 
@@ -46,6 +51,5 @@ Una foto menor a Full HD se amplía, pero solo hasta ×2. Una ampliación ×s so
 
 ```powershell
 venv_cuda\Scripts\python scripts\run_m1.py --input data\raw\own-data\batch3\images --output data\processed\m1_runs\batch3
-venv_cuda\Scripts\python scripts\run_m1.py --input ... --output ... --session      # 8 tomas con su orientación
 venv_cuda\Scripts\python scripts\run_m1.py --input ... --output ... --config training
 ```

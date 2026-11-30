@@ -14,7 +14,7 @@ from src.m1_preprocessing import full_hd as fhd
 from src.m1_preprocessing import photometry
 from src.m1_preprocessing.pipeline import (INFERENCE_CONFIG, TRAINING_CONFIG, PreprocessConfig,
                                            preprocess_file, required_short_side, run_m1)
-from src.m1_preprocessing.session import SHOTS, check_orientation, expected_orientation, validate_session
+from src.m1_preprocessing.session import SHOTS, validate_session
 from src.m1_preprocessing.torch_transform import PreprocessTransform, transform_target
 from src.m1_preprocessing.validation import ImageValidationError
 from src.m1_preprocessing.vehicle_seg.segmenter import SegmentationResult
@@ -60,7 +60,8 @@ def _save(path, image_bgr):
 
 # ------------------------------------------------------------------------ Full HD
 @pytest.mark.parametrize("shape, size", [((3000, 4000), (1920, 1080)), ((4000, 3000), (1080, 1920)),
-                                         ((667, 1000), (1920, 1080)), ((1195, 896), (1080, 1920))])
+                                         ((667, 1000), (1920, 1080)), ((1195, 896), (1080, 1920)),
+                                         ((640, 640), (1080, 1080)), ((2000, 2000), (1080, 1080))])
 def test_full_hd_size_follows_the_orientation(shape, size):
     params = fhd.plan(shape, framing="full")
     assert tuple(params["tam_salida"]) == size
@@ -68,9 +69,17 @@ def test_full_hd_size_follows_the_orientation(shape, size):
     assert out.shape[:2] == size[::-1]
 
 
-def test_full_hd_orientation_of_the_session_wins_over_the_image():
-    params = fhd.plan((3000, 4000), orientation="vertical", framing="full")
-    assert params["tam_salida"] == [1080, 1920] and params["bandas"]
+def test_orientation_is_inferred_from_the_longer_side():
+    assert fhd.orientation_from_size(3000, 4000) == "vertical"
+    assert fhd.orientation_from_size(4000, 3000) == "horizontal"
+    assert fhd.orientation_from_size(640, 640) == "cuadrada"
+    assert fhd.fhd_size("cuadrada") == (1080, 1080)
+
+
+def test_square_photo_fills_the_square_frame_without_bands():
+    params = fhd.plan((640, 640), framing="full")
+    assert params["orientacion"] == "cuadrada" and not params["bandas"]
+    assert params["escala"] == pytest.approx(1080 / 640)
 
 
 def test_full_hd_never_distorts():
@@ -87,7 +96,7 @@ def test_full_framing_keeps_every_box_inside():
 
 def test_vehicle_framing_fills_the_frame_and_keeps_the_car():
     box = (1500, 1200, 2500, 2000)
-    params = fhd.plan((3000, 4000), "horizontal", box, framing="vehicle")
+    params = fhd.plan((3000, 4000), box, framing="vehicle")
     assert not params["bandas"] and params["encuadre"] == "vehicle"
     out = fhd.transform_boxes(np.array([box]), params)[0]
     assert out[0] > 0 and out[1] > 0 and out[2] < 1920 and out[3] < 1080
@@ -133,10 +142,9 @@ def test_histogram_matching_brings_b_to_a():
 
 
 # ------------------------------------------------------------------------ session
-def test_session_shots_are_sides_portrait_then_front_and_rear_landscape():
+def test_session_shots_are_sides_then_front_and_rear():
     assert [s["id"] for s in SHOTS] == ["I1", "I2", "I3", "D1", "D2", "D3", "F", "T"]
-    assert all(expected_orientation(i) == "vertical" for i in ("I1", "I3", "D1", "D3"))
-    assert expected_orientation("F") == expected_orientation("T") == "horizontal"
+    assert all("orientacion" not in s for s in SHOTS)
 
 
 def test_session_rejects_missing_or_unordered_shots():
@@ -147,12 +155,6 @@ def test_session_rejects_missing_or_unordered_shots():
     with pytest.raises(ImageValidationError) as error:
         validate_session([ids[1], ids[0]] + ids[2:])
     assert error.value.code == "sesion"
-
-
-def test_orientation_mismatch_is_rejected():
-    with pytest.raises(ImageValidationError) as error:
-        check_orientation(np.zeros((100, 200, 3), np.uint8), "vertical")
-    assert error.value.code == "orientacion"
 
 
 # ------------------------------------------------------------------------ run_m1
@@ -191,11 +193,10 @@ def test_too_small_photo_is_rejected_and_small_one_is_enlarged(tmp_path):
     assert any("amplió" in w for w in result.metadata["advertencias"])
 
 
-def test_session_orientation_is_enforced_on_the_file(tmp_path):
-    path = _save(tmp_path / "land.png", _scene(1080, 1920))
-    with pytest.raises(ImageValidationError) as error:
-        preprocess_file(path, TRAINING_CONFIG, orientation="vertical")
-    assert error.value.code == "orientacion"
+def test_file_orientation_decides_the_frame(tmp_path):
+    for shape, size in (((1080, 1920), (1920, 1080)), ((1920, 1080), (1080, 1920)), ((1200, 1200), (1080, 1080))):
+        result = preprocess_file(_save(tmp_path / f"{shape[0]}x{shape[1]}.png", _scene(*shape)), TRAINING_CONFIG)
+        assert (result.metadata["width"], result.metadata["height"]) == size
 
 
 def test_pair_b_is_matched_to_a():
@@ -230,3 +231,11 @@ def test_training_transform_outputs_full_hd_tensor_and_target():
     out_image, out_target = PreprocessTransform(TRAINING_CONFIG, "m1_v2")(image, target)
     assert tuple(out_image.shape) == (3, 1080, 1920)
     assert out_target["boxes"][0, 3] <= 1080
+
+
+def test_letterbox_bands_stay_flat_after_clahe():
+    out = run_m1(_scene(667, 1000), TRAINING_CONFIG)  # 3:2 photo in a 16:9 frame -> bands left and right
+    params = out.full_hd
+    assert params["bandas"]
+    band = out.image[:, :int(params["afin_original_a_salida"][0][2]) - 2]
+    assert band.size and (band == np.array(GRAY_BGR, np.uint8)).all()

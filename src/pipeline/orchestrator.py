@@ -14,10 +14,10 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from src.m1_preprocessing.pipeline import (PreprocessConfig, PreprocessResult, preprocess_file,
-                                           required_short_side)
+                                           validate_file)
 from src.m1_preprocessing.pair_size import pair_max_long_sides, upright_size
-from src.m1_preprocessing.session import SHOTS, expected_orientation, validate_session
-from src.m1_preprocessing.validation import ImageValidationError, inspect_image, validate_image
+from src.m1_preprocessing.session import SHOTS, validate_session
+from src.m1_preprocessing.validation import ImageValidationError, inspect_image
 from src.m3_damage.assignment.analyze import (DEFAULT_DAMAGE_THRESHOLD, DEFAULT_MIN_OVERLAP,
                                               DEFAULT_PART_THRESHOLD, ImageAnalysis, analyze_image,
                                               split_support)
@@ -30,7 +30,9 @@ from src.m4_comparison.view_check import (DEFAULT_MIN_VIEW_OVERLAP, DEFAULT_MIN_
                                           check_same_view)
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DEFAULT_PARTS_CHECKPOINT = os.path.join(PROJECT_ROOT, "models", "checkpoints", "car_parts", "v3_mix", "best_model.pth")
+#: Parts model retrained on M1 v2 images (car_parts/v4_mix_m1v2); the previous one was car_parts/v3_mix.
+DEFAULT_PARTS_CHECKPOINT = os.path.join(PROJECT_ROOT, "models", "checkpoints", "car_parts", "v4_mix_m1v2",
+                                        "best_model.pth")
 DEFAULT_DAMAGE_CHECKPOINT = os.path.join(PROJECT_ROOT, "models", "checkpoints", "damage", "v2", "best_model.pth")
 
 
@@ -43,9 +45,9 @@ class PipelineSettings:
             on raw images, so highlight removal is off by default here. Models
             retrained with ``--preprocess m1_v2`` take
             :data:`src.m1_preprocessing.pipeline.INFERENCE_CONFIG`.
-        validate: Enforce the minimum image size (short side of 800 px; with
-            Full HD, at most a x2 enlargement), the expected orientation and,
-            with the vehicle step, that there is a vehicle.
+        validate: Enforce the image size (short side of 800 px; with Full HD,
+            at least Full HD under ``require_full_hd`` or else an enlargement
+            smaller than x2) and, with the vehicle step, that there is a vehicle.
         equalize_size: Reduce the larger photo of the pair to the long side of
             the other (M1, :mod:`src.m1_preprocessing.pair_size`); on by default.
             Not needed with Full HD, which gives both photos the same size.
@@ -141,7 +143,7 @@ class PairPipeline:
                    checkpoints={"partes": parts_checkpoint, "danos": damage_checkpoint})
 
     def preprocess(self, path: str, label: str, settings: PipelineSettings, file_name: Optional[str] = None,
-                   max_long_side: Optional[int] = None, orientation: Optional[str] = None,
+                   max_long_side: Optional[int] = None,
                    reference=None) -> Tuple[PreprocessResult, float]:
         """M1 on one photo file; returns the result and its wall time in seconds.
 
@@ -150,7 +152,7 @@ class PairPipeline:
         """
         start = time.perf_counter()
         pre = preprocess_file(path, settings.preprocess, validate=settings.validate,
-                              max_long_side=max_long_side, orientation=orientation, reference=reference,
+                              max_long_side=max_long_side, reference=reference,
                               label=f"Foto {label}" + (f" ({file_name})" if file_name else ""))
         if file_name:
             pre.metadata["archivo"] = file_name
@@ -177,19 +179,17 @@ class PairPipeline:
                            vehicle_mask=pre.mask)
 
     def analyze_image(self, path: str, label: str, settings: PipelineSettings,
-                      file_name: Optional[str] = None, max_long_side: Optional[int] = None,
-                      orientation: Optional[str] = None) -> ImageResult:
+                      file_name: Optional[str] = None, max_long_side: Optional[int] = None) -> ImageResult:
         """M1 then M2+M3 on one photo file.
 
         Args:
             max_long_side: Long-side limit set by :meth:`analyze_pair` to
                 equalize A and B; ``None`` keeps the size.
-            orientation: Expected orientation of the session shot, if any.
 
         Raises:
             ImageValidationError: when M1 rejects the file.
         """
-        pre, m1_seconds = self.preprocess(path, label, settings, file_name, max_long_side, orientation)
+        pre, m1_seconds = self.preprocess(path, label, settings, file_name, max_long_side)
         return self.detect(pre, label, settings, m1_seconds)
 
     def compare(self, result_a: ImageResult, result_b: ImageResult, settings: PipelineSettings,
@@ -226,31 +226,26 @@ class PairPipeline:
 
     def analyze_pair(self, path_a: str, path_b: str, settings: Optional[PipelineSettings] = None,
                      name_a: Optional[str] = None, name_b: Optional[str] = None,
-                     force: bool = False, orientation: Optional[str] = None) -> PairResult:
+                     force: bool = False) -> PairResult:
         """Both photos of a rental through every module.
 
         Both files go through M1 before any detector runs, so a rejected
         photo B does not cost an inference on A. With ``equalize_size`` (and
         no Full HD) the larger photo is reduced to the long side of the
         other. With ``match_pair`` B is matched to A's histogram.
-
-        Args:
-            orientation: Expected orientation of the session shot
-                (``"vertical"``/``"horizontal"``); ``None`` accepts either.
         """
         settings = settings or PipelineSettings()
         config = settings.preprocess
         if settings.validate:
-            validate_image(path_a, required_short_side(config))
-            validate_image(path_b, required_short_side(config))
+            validate_file(path_a, config)
+            validate_file(path_b, config)
         limit_a = limit_b = None
         if settings.equalize_size and not config.full_hd:
             limit_a, limit_b = pair_max_long_sides(upright_size(inspect_image(path_a)),
                                                    upright_size(inspect_image(path_b)))
 
-        pre_a, seconds_a = self.preprocess(path_a, "A", settings, name_a, limit_a, orientation)
-        pre_b, seconds_b = self.preprocess(path_b, "B", settings, name_b, limit_b, orientation,
-                                           reference=pre_a.reference)
+        pre_a, seconds_a = self.preprocess(path_a, "A", settings, name_a, limit_a)
+        pre_b, seconds_b = self.preprocess(path_b, "B", settings, name_b, limit_b, reference=pre_a.reference)
         result_a = self.detect(pre_a, "A", settings, seconds_a)
         result_b = self.detect(pre_b, "B", settings, seconds_b)
         comparison, change_map = self.compare(result_a, result_b, settings, force)
@@ -277,8 +272,7 @@ class PairPipeline:
         out = []
         for shot_id, path_a, path_b in shots:
             try:
-                result = self.analyze_pair(path_a, path_b, settings, force=force,
-                                           orientation=expected_orientation(shot_id, shot_table))
+                result = self.analyze_pair(path_a, path_b, settings, force=force)
                 out.append({"toma": shot_id, "estado": "ok", "motivo": None, "codigo": None, "resultado": result})
             except ImageValidationError as error:
                 out.append({"toma": shot_id, "estado": "rechazada", "motivo": str(error), "codigo": error.code,

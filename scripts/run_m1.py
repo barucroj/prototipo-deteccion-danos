@@ -4,7 +4,6 @@ Usage::
 
     python scripts/run_m1.py --input data/raw/own-data/batch3/images --output data/processed/m1_runs/batch3
     python scripts/run_m1.py --input ... --output ... --config training   # what M2/M3 are retrained with
-    python scripts/run_m1.py --input ... --output ... --session           # first 8 pairs as the shots I1-I3, D1-D3, F, T
 
 Output: ``<pair>_A.jpg`` / ``_B.jpg`` (detector input), ``<pair>_A_mask.png``
 (vehicle mask), ``m1.json`` (metadata, warnings and rejections per photo) and
@@ -28,7 +27,6 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.m1_preprocessing.pipeline import INFERENCE_CONFIG, TRAINING_CONFIG, preprocess_file  # noqa: E402
-from src.m1_preprocessing.session import SHOTS  # noqa: E402
 from src.m1_preprocessing.validation import ImageValidationError  # noqa: E402
 
 PAIR = re.compile(r"^(.+)_([AB])\.(?:jpe?g|png)$", re.IGNORECASE)
@@ -67,8 +65,6 @@ def main(argv=None):
     ap.add_argument("--input", required=True)
     ap.add_argument("--output", required=True)
     ap.add_argument("--config", choices=["inference", "training"], default="inference")
-    ap.add_argument("--session", action="store_true",
-                    help="treat the first pairs as the session shots (I1-I3, D1-D3, F, T) and enforce their orientation")
     args = ap.parse_args(argv)
     warnings.filterwarnings("ignore")
     config = INFERENCE_CONFIG if args.config == "inference" else TRAINING_CONFIG
@@ -76,10 +72,6 @@ def main(argv=None):
 
     pairs = find_pairs(args.input)
     names = list(pairs)
-    expected = {}
-    if args.session:
-        names = names[:len(SHOTS)]
-        expected = {name: shot["orientacion"] for name, shot in zip(names, SHOTS)}
 
     report, outputs = {}, []
     for name in names:
@@ -87,8 +79,7 @@ def main(argv=None):
         start = time.perf_counter()
         for side in ("A", "B"):
             try:
-                pre = preprocess_file(pairs[name][side], config, orientation=expected.get(name),
-                                      reference=reference, label=f"Foto {side}")
+                pre = preprocess_file(pairs[name][side], config, reference=reference, label=f"Foto {side}")
             except ImageValidationError as error:
                 entry[side] = {"estado": "rechazada", "codigo": error.code, "motivo": str(error)}
                 break
@@ -103,11 +94,10 @@ def main(argv=None):
         entry["segundos"] = round(time.perf_counter() - start, 2)
         report[name] = entry
         states = {s: entry[s]["estado"] for s in ("A", "B") if s in entry}
-        print(f"{name:32s} {states}  {entry['segundos']}s"
-              + (f"  esperado={expected[name]}" if name in expected else ""), flush=True)
+        print(f"{name:32s} {states}  {entry['segundos']}s", flush=True)
 
     with open(os.path.join(args.output, "m1.json"), "w", encoding="utf-8") as f:
-        json.dump({"config": args.config, "sesion": args.session, "pares": report}, f, ensure_ascii=False, indent=2)
+        json.dump({"config": args.config, "pares": report}, f, ensure_ascii=False, indent=2)
     contact_sheet(outputs, os.path.join(args.output, "contact_sheet.jpg"))
     ok = sum(all(e.get(s, {}).get("estado", "").startswith("ok") for s in ("A", "B")) for e in report.values())
     print(f"{ok}/{len(report)} pares procesados -> {args.output}")

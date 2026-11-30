@@ -1,11 +1,11 @@
 """Bring any photo to exact Full HD without distorting it (thesis module M1).
 
-* Portrait photo (height > width) -> 1080x1920 (width x height).
-* Landscape photo -> 1920x1080.
+The orientation is inferred from the photo itself, comparing its sides
+(after the EXIF rotation):
 
-In a session the orientation of each shot is fixed by the web interface
-(:mod:`src.m1_preprocessing.session`); otherwise it is read from the upright
-image (after the EXIF rotation).
+* Portrait photo (height > width) -> 1080x1920 (width x height).
+* Landscape photo (width > height) -> 1920x1080.
+* Square photo (width == height) -> 1080x1080.
 
 The scale is uniform, so the image is never stretched. Two framings:
 
@@ -42,15 +42,28 @@ MAX_UPSCALE = 2.0
 STEP_NAME = "full_hd"
 
 
+def orientation_from_size(width: int, height: int) -> str:
+    """``"vertical"`` (taller than wide), ``"horizontal"`` (wider than tall) or ``"cuadrada"``."""
+    if height > width:
+        return "vertical"
+    if width > height:
+        return "horizontal"
+    return "cuadrada"
+
+
 def orientation_of(image: np.ndarray) -> str:
-    """``"vertical"`` when the image is taller than wide, else ``"horizontal"``."""
+    """Orientation of an (H, W[, C]) image; see :func:`orientation_from_size`."""
     h, w = image.shape[:2]
-    return "vertical" if h > w else "horizontal"
+    return orientation_from_size(w, h)
 
 
 def fhd_size(orientation: str, long: int = FHD_LONG, short: int = FHD_SHORT) -> Tuple[int, int]:
-    """Output ``(width, height)``: 1080x1920 for ``"vertical"``, 1920x1080 for ``"horizontal"``."""
-    return (short, long) if orientation == "vertical" else (long, short)
+    """Output ``(width, height)``: 1080x1920 vertical, 1920x1080 horizontal, 1080x1080 square."""
+    if orientation == "vertical":
+        return short, long
+    if orientation == "cuadrada":
+        return short, short
+    return long, short
 
 
 def window(img_w: int, img_h: int, box: Optional[Sequence[float]], tw: int, th: int,
@@ -110,7 +123,7 @@ def warp(image: np.ndarray, matrix: np.ndarray, scale: float, tw: int, th: int,
                           borderMode=cv2.BORDER_CONSTANT, borderValue=border)
 
 
-def plan(image_shape: Tuple[int, int], orientation: Optional[str] = None, box=None,
+def plan(image_shape: Tuple[int, int], box=None,
          framing: str = "vehicle", margin: float = 0.08, long: int = FHD_LONG,
          short: int = FHD_SHORT) -> dict:
     """Decide the Full HD transformation of an image of ``image_shape`` (H, W) without applying it.
@@ -121,7 +134,7 @@ def plan(image_shape: Tuple[int, int], orientation: Optional[str] = None, box=No
         and ``afin_original_a_salida`` (2x3, as nested lists).
     """
     h, w = image_shape[:2]
-    orientation = orientation or ("vertical" if h > w else "horizontal")
+    orientation = orientation_from_size(w, h)
     tw, th = fhd_size(orientation, long, short)
     used = framing if box is not None else "full"
     win = window(w, h, box, tw, th, margin, used)
