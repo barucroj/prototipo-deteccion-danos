@@ -58,6 +58,23 @@ def build_mask_rcnn(num_classes: int, pretrained: bool = True):
     return model
 
 
+def set_input_size(model, min_size=None, max_size=None) -> tuple:
+    """Change the size ``GeneralizedRCNNTransform`` resizes every image to.
+
+    torchvision defaults to a short side of 800 px capped at a long side of
+    1333, so a 1920x1080 image reaches the network as ~1333x750. Larger values
+    keep more detail (thin scratches) at the cost of GPU memory and time.
+
+    Returns:
+        ``(min_size, max_size)`` actually in use.
+    """
+    if min_size is not None:
+        model.transform.min_size = (int(min_size),)
+    if max_size is not None:
+        model.transform.max_size = int(max_size)
+    return int(model.transform.min_size[0]), int(model.transform.max_size)
+
+
 def build_model(num_classes: int, arch: str = "faster_rcnn", pretrained: bool = True):
     """Build a detector for ``num_classes`` classes (background included).
 

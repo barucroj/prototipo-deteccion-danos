@@ -35,7 +35,7 @@ from src.detection_common.audit import (
 )
 from src.detection_common.coco_dataset import build_dataset, collate_fn
 from src.detection_common.coco_eval import PYCOCOTOOLS_AVAILABLE, evaluate_coco
-from src.detection_common.model import ARCHITECTURES, build_model
+from src.detection_common.model import ARCHITECTURES, build_model, set_input_size
 from src.detection_common.transforms import Compose, build_train_transforms
 from src.m1_preprocessing.torch_transform import BASELINE as RAW_PREPROCESS
 from src.m1_preprocessing.torch_transform import VARIANTS as PREPROCESS_VARIANTS
@@ -56,7 +56,16 @@ def build_arg_parser(cfg) -> argparse.ArgumentParser:
     parser.add_argument("--lr", type=float, default=cfg.default_lr)
     parser.add_argument("--momentum", type=float, default=0.9)
     parser.add_argument("--weight-decay", type=float, default=5e-4)
-    parser.add_argument("--workers", type=int, default=0)
+    parser.add_argument("--workers", type=int, default=0,
+                        help="DataLoader worker processes (0 = load in the main process). With "
+                             "Full HD images 2-4 keep the GPU fed; each worker costs RAM.")
+    parser.add_argument("--val-workers", type=int, default=None,
+                        help="DataLoader workers for validation (default: min(--workers, 2)).")
+    parser.add_argument("--min-size", type=int, default=None,
+                        help="Short side the model resizes every image to (torchvision default "
+                             "800). Saved in the checkpoint and applied again at inference.")
+    parser.add_argument("--max-size", type=int, default=None,
+                        help="Cap of the long side after --min-size (torchvision default 1333).")
     parser.add_argument("--arch", default=cfg.arch, choices=ARCHITECTURES)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--amp", dest="amp", action="store_true", default=None,
@@ -211,6 +220,10 @@ def build_checkpoint_payload(model, dataset, cfg, args, epoch, augmented: bool,
         "reset_predictors": getattr(args, "reset_predictors", False),
         "epoch": epoch,
     }
+    transform = getattr(model, "transform", None)  # GeneralizedRCNNTransform of the R-CNNs
+    if transform is not None:
+        payload["min_size"] = int(transform.min_size[0])
+        payload["max_size"] = int(transform.max_size)
     # Under --metric coco, val_map is AP@0.5:0.95 and val_map50 is AP50 of the
     # --select-by IoU type; under --metric simple both are the same
     # from-scratch box mAP@0.5.
@@ -266,10 +279,15 @@ def run_training(cfg, args) -> float:
     if args.max_val_images is not None:
         valid_dataset.samples = valid_dataset.samples[: args.max_val_images]
 
+    # Not persistent: the train workers exit before validation starts, so train and
+    # val workers never coexist (each one holds its own copy of torch in RAM).
+    loader_options = {"collate_fn": collate_fn, "pin_memory": device.type == "cuda",
+                      "persistent_workers": False}
+    val_workers = min(args.workers, 2) if args.val_workers is None else args.val_workers
     train_loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True,
-                              num_workers=args.workers, collate_fn=collate_fn)
+                              num_workers=args.workers, **loader_options)
     valid_loader = DataLoader(valid_dataset, batch_size=args.batch_size, shuffle=False,
-                              num_workers=args.workers, collate_fn=collate_fn)
+                              num_workers=val_workers, **loader_options)
 
     train_summary = dataset_summary(train_dataset)
     auditor.write_run_info({
@@ -317,6 +335,10 @@ def run_training(cfg, args) -> float:
     log(f"{'='*80}\n")
 
     model = build_model(train_dataset.num_classes, arch=args.arch, pretrained=True)
+    min_size, max_size = set_input_size(model, getattr(args, "min_size", None), getattr(args, "max_size", None))
+    auditor.update_run_info({"input_size": {"min_size": min_size, "max_size": max_size}})
+    log(f"Model input size: short side {min_size}, long side <= {max_size}  |  "
+        f"DataLoader workers: {args.workers} train / {val_workers} val")
     if args.init_from:
         init_info = load_initial_weights(model, args.init_from, args.arch,
                                          train_dataset.categories, args.reset_predictors)

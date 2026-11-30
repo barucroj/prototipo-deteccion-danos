@@ -19,7 +19,7 @@ import cv2
 import torch
 from torchvision.transforms import functional as F
 
-from src.detection_common.model import build_model
+from src.detection_common.model import build_model, set_input_size
 from src.detection_common.visualize import draw_detections
 
 IMAGE_EXTENSIONS = ("*.jpg", "*.jpeg", "*.png")
@@ -38,6 +38,8 @@ def load_checkpoint(checkpoint_path: str, device: torch.device):
     arch = checkpoint.get("arch", "faster_rcnn")
 
     model = build_model(checkpoint["num_classes"], arch=arch, pretrained=False)
+    # Same input size as in training (checkpoints without the key used the default 800/1333).
+    set_input_size(model, checkpoint.get("min_size"), checkpoint.get("max_size"))
     model.load_state_dict(checkpoint["model_state_dict"])
     model.to(device)
     model.eval()
