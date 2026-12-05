@@ -1,16 +1,15 @@
-"""Bring photos A and B of a pair to the same scale (thesis module M1).
+"""Lleva las fotos A y B de un par a la misma escala (módulo M1 de la tesis).
 
-When A and B come at different resolutions (two phones, a re-saved file, an
-AI-edited B), the larger one is reduced so that both have the same long side;
-the smaller one is **never enlarged**, since that would only add interpolated
-pixels. Then a "no change" pair differs only in what the camera saw, not in
-how many pixels it has: fine texture (scratches, sensor noise) looks alike in
-both and the detectors see the car at the same scale.
+Si A y B llegan con distinta resolución (dos teléfonos, un archivo reguardado, una
+B editada con IA), la mayor se reduce para que ambas tengan el mismo lado largo;
+la menor **nunca se amplía**, pues solo agregaría píxeles interpolados. Así un par
+"sin cambio" difiere solo en lo que vio la cámara: la textura fina (rayones,
+ruido) se ve igual en ambas y los detectores ven el auto a la misma escala.
 
-The aspect ratio is kept. Pairs taken with the same camera have the same
-aspect ratio, so the result is the same size; otherwise both long sides match.
-The reduction is geometric: boxes and masks of M3 are in pixels of the reduced
-image, and the step (scale, size before and after) goes to the M1 metadata.
+Se conserva la proporción. Los pares de la misma cámara quedan del mismo tamaño;
+si no, coinciden los lados largos. La reducción es geométrica: cajas y máscaras
+de M3 están en píxeles de la imagen reducida y el paso (escala, tamaño antes y
+después) va a los metadatos de M1.
 """
 
 from __future__ import annotations
@@ -24,12 +23,12 @@ from src.m1_preprocessing.validation import ImageInfo
 
 STEP_NAME = "igualar_tamano_par"
 
-# EXIF orientations 5-8 rotate the stored image by 90 degrees.
+# Las orientaciones EXIF 5-8 giran 90 grados la imagen guardada.
 _ROTATED_ORIENTATIONS = (5, 6, 7, 8)
 
 
 def upright_size(info: ImageInfo) -> Tuple[int, int]:
-    """``(width, height)`` of the photo after its EXIF orientation is applied."""
+    """``(ancho, alto)`` de la foto tras aplicar su orientación EXIF."""
     if info.exif_orientation in _ROTATED_ORIENTATIONS:
         return info.height, info.width
     return info.width, info.height
@@ -37,10 +36,9 @@ def upright_size(info: ImageInfo) -> Tuple[int, int]:
 
 def pair_max_long_sides(size_a: Tuple[int, int],
                         size_b: Tuple[int, int]) -> Tuple[Optional[int], Optional[int]]:
-    """Long-side limit for A and for B; ``None`` where the photo stays as it is.
+    """Límite de lado largo para A y para B; ``None`` donde la foto queda igual.
 
-    Only the photo with the larger long side gets a limit, equal to the long
-    side of the other one.
+    Solo la foto con el lado largo mayor recibe límite, igual al lado largo de la otra.
     """
     long_a, long_b = max(size_a), max(size_b)
     if long_a > long_b:
@@ -51,11 +49,11 @@ def pair_max_long_sides(size_a: Tuple[int, int],
 
 
 def limit_long_side(image_bgr: np.ndarray, max_long_side: Optional[int]) -> Tuple[np.ndarray, Optional[dict]]:
-    """Reduce ``image_bgr`` so that its long side is ``max_long_side`` (area interpolation).
+    """Reduce ``image_bgr`` para que su lado largo sea ``max_long_side`` (interpolación por área).
 
-    Returns:
-        ``(image, step)``; ``step`` is the M1 metadata entry, or ``None`` (and
-        the same image) when no reduction is needed.
+    Devuelve:
+        ``(image, step)``; ``step`` es la entrada de metadatos de M1, o ``None``
+        (con la misma imagen) si no hace falta reducir.
     """
     if max_long_side is None:
         return image_bgr, None

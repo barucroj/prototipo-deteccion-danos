@@ -7,14 +7,13 @@ from PIL import Image
 
 from src.m1_preprocessing.pipeline import (PreprocessConfig, load_image, preprocess_file,
                                            preprocess_image)
-from src.m1_preprocessing.specular_removal import ShenParams, remove_specular_highlights
 from src.m1_preprocessing.validation import ImageValidationError
 
-OFF = PreprocessConfig(specular=False, clahe=False)
+OFF = PreprocessConfig(clahe=False)
 
 
 def _car_like(height=120, width=160):
-    """Red body with a white glare patch: the highlight removal has work to do."""
+    """Red body with a white glare patch."""
     image = np.zeros((height, width, 3), dtype=np.uint8)
     image[:] = (30, 30, 170)  # BGR
     image[40:70, 60:100] = (250, 250, 255)
@@ -32,9 +31,9 @@ def _save_png(path, image_bgr, orientation=None):
 
 
 # ---------------------------------------------------------------- preprocess_image
-def test_defaults_are_specular_on_clahe_off():
+def test_defaults_apply_no_optical_step():
     config = PreprocessConfig()
-    assert config.specular is True and config.clahe is False
+    assert config.clahe is False and not hasattr(config, "specular")
 
 
 def test_all_steps_off_returns_the_input_unchanged():
@@ -45,33 +44,28 @@ def test_all_steps_off_returns_the_input_unchanged():
 
 def test_output_keeps_size_and_dtype_for_every_combination():
     image = _car_like()
-    for specular in (False, True):
-        for clahe in (False, True):
-            out, _ = preprocess_image(image, PreprocessConfig(specular=specular, clahe=clahe))
-            assert out.shape == image.shape and out.dtype == np.uint8
+    for clahe in (False, True):
+        out, _ = preprocess_image(image, PreprocessConfig(clahe=clahe))
+        assert out.shape == image.shape and out.dtype == np.uint8
 
 
-def test_default_config_applies_only_the_highlight_removal():
+def test_default_config_leaves_the_image_unchanged():
     image = _car_like()
     out, steps = preprocess_image(image)
-    assert [s["nombre"] for s in steps] == ["reflejos_especulares"]
-    assert np.array_equal(out, remove_specular_highlights(image, ShenParams()))
-    assert out[40:70, 60:100].mean() < image[40:70, 60:100].mean()
+    assert steps == [] and np.array_equal(out, image)
 
 
-def test_steps_run_specular_first_then_clahe_and_record_their_parameters():
-    config = PreprocessConfig(specular=True, clahe=True, shen=ShenParams(brightness_threshold=150.0),
-                              clahe_clip_limit=3.0, clahe_tile_grid=(4, 4))
+def test_clahe_records_its_parameters():
+    config = PreprocessConfig(clahe=True, clahe_clip_limit=3.0, clahe_tile_grid=(4, 4))
     _, steps = preprocess_image(_car_like(), config)
-    assert [s["nombre"] for s in steps] == ["reflejos_especulares", "clahe"]
-    assert steps[0]["parametros"]["brightness_threshold"] == 150.0
-    assert steps[1]["parametros"] == {"clip_limit": 3.0, "tile_grid_size": [4, 4]}
+    assert [s["nombre"] for s in steps] == ["clahe"]
+    assert steps[0]["parametros"] == {"clip_limit": 3.0, "tile_grid_size": [4, 4]}
 
 
 def test_input_is_not_modified():
     image = _car_like()
     before = image.copy()
-    preprocess_image(image, PreprocessConfig(specular=True, clahe=True))
+    preprocess_image(image, PreprocessConfig(clahe=True))
     assert np.array_equal(image, before)
 
 
@@ -134,7 +128,7 @@ def test_preprocess_file_metadata(tmp_path):
     assert (meta["width_original"], meta["height_original"]) == (1920, 1080)
     assert (meta["width"], meta["height"]) == (1920, 1080)
     assert meta["orientacion_exif"] == 1
-    assert [s["nombre"] for s in meta["transformaciones"]] == ["reflejos_especulares"]
+    assert [s["nombre"] for s in meta["transformaciones"]] == []
     json.dumps(meta)  # must be serializable as is
 
 

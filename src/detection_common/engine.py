@@ -1,15 +1,13 @@
-"""Training and evaluation loops, shared by both detectors.
+"""Ciclos de entrenamiento y evaluación, compartidos por ambos detectores.
 
-The evaluation metric here is a from-scratch mAP@0.5 (greedy IoU matching
-per class, VOC-style all-points interpolated average precision). It is a
-fallback, kept only for environments where ``pycocotools`` cannot be
-installed; the standard COCO AP in :mod:`src.detection_common.coco_eval` is
-the metric to report. Treat these numbers as directionally useful for
-comparing checkpoints, never as comparable to published COCO mAP figures.
+La métrica aquí es un mAP@0.5 propio (emparejamiento IoU voraz por clase, AP
+interpolado en todos los puntos al estilo VOC). Es un respaldo para entornos sin
+``pycocotools``; la métrica a reportar es el AP COCO de
+:mod:`src.detection_common.coco_eval`. Sirve para comparar checkpoints, no para
+compararse con cifras publicadas.
 
-The metric is computed on **boxes** for both detectors, including the
-mask-producing damage model — mask mAP would need the same matching redone on
-mask IoU and is not implemented.
+Se calcula sobre **cajas** en ambos detectores, también en el de daños: el mAP
+de máscara no está implementado.
 """
 
 from __future__ import annotations
@@ -25,20 +23,18 @@ from src.detection_common.model import freeze_batchnorm_stats
 
 def train_one_epoch(model, optimizer, data_loader, device, scaler=None, max_norm: float = None,
                     on_batch=None, freeze_bn: bool = False):
-    """Runs one training epoch. Returns the mean total loss across batches.
+    """Corre una época de entrenamiento. Devuelve la pérdida total media por lote.
 
-    Args:
-        scaler: Optional ``torch.amp.GradScaler``. When given, the forward
-            pass runs under autocast — roughly halves activation memory,
-            which is what makes Mask R-CNN on ~1000px CarDD images fit in the
-            6 GB of the development GPU.
-        max_norm: Optional gradient-norm clipping threshold.
-        on_batch: Optional ``on_batch(batch_index, loss, loss_components)``
-            callback after each batch (``loss_components`` maps each loss
-            term, e.g. ``loss_mask``, to its float value). The trainer uses it
-            to keep the run's ``status.json`` current.
-        freeze_bn: If True, BatchNorm2d layers stay in eval mode (running
-            stats frozen) while the rest of the model trains; see
+    Argumentos:
+        scaler: ``torch.amp.GradScaler`` opcional. Con él, el paso hacia adelante
+            corre en autocast: casi reduce a la mitad la memoria de activaciones,
+            lo que permite Mask R-CNN con imágenes CarDD de ~1000 px en 6 GB.
+        max_norm: Umbral opcional de recorte de la norma del gradiente.
+        on_batch: Callback opcional ``on_batch(batch_index, loss, loss_components)``
+            tras cada lote (``loss_components`` mapea cada término, p. ej.
+            ``loss_mask``, a su valor). El entrenador lo usa para ``status.json``.
+        freeze_bn: Si es True, las capas BatchNorm2d quedan en modo eval
+            (estadísticas congeladas) mientras el resto entrena; ver
             :func:`src.detection_common.model.freeze_batchnorm_stats`.
     """
     model.train()
@@ -81,7 +77,7 @@ def train_one_epoch(model, optimizer, data_loader, device, scaler=None, max_norm
 
 
 def _voc_average_precision(recalls, precisions):
-    """All-points interpolated average precision (VOC 2010+ style) for one class."""
+    """Precisión promedio interpolada en todos los puntos (estilo VOC 2010+) de una clase."""
     recalls = [0.0] + list(recalls) + [1.0]
     precisions = [0.0] + list(precisions) + [0.0]
 
@@ -97,16 +93,15 @@ def _voc_average_precision(recalls, precisions):
 
 @torch.no_grad()
 def evaluate(model, data_loader, device, iou_threshold: float = 0.5, score_threshold: float = 0.05):
-    """Simplified box mAP@``iou_threshold`` over a validation/test data loader.
+    """mAP de cajas simplificado a ``iou_threshold`` sobre un loader de validación o prueba.
 
-    Returns:
-        (mean_ap, per_class_ap) where ``per_class_ap`` maps category id to
-        its average precision (classes absent from the ground truth are
-        omitted).
+    Devuelve:
+        (mean_ap, per_class_ap), donde ``per_class_ap`` mapea id de categoría a
+        su AP (se omiten las clases ausentes en la referencia).
     """
     model.eval()
 
-    detections_by_class = defaultdict(list)  # label -> [(score, is_true_positive), ...]
+    detections_by_class = defaultdict(list)  # etiqueta -> [(score, es_verdadero_positivo), ...]
     num_ground_truth_by_class = defaultdict(int)
 
     pbar = tqdm(data_loader, desc="Evaluating", leave=True, unit="batch")

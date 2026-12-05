@@ -1,13 +1,15 @@
-"""Sweep the damage confidence threshold of M3 over a labeled batch.
+"""Barrido del umbral de confianza de daño de M3 sobre un lote etiquetado.
 
-The detectors run once per pair, at the lowest threshold. A higher threshold
-keeps a subset of those detections, and a damage's part assignment does not
-depend on the other damages, so each threshold only filters the detections and
-repeats M4; duplicates are merged again after filtering. The view check
-depends on the parts alone, so its verdict is reused for every threshold.
+Los detectores corren una vez por par, con el umbral más bajo. Un umbral mayor
+conserva un subconjunto de esas detecciones y la asignación a partes de un daño
+no depende de los demás, así que cada umbral solo filtra y repite M4; los
+duplicados se fusionan de nuevo tras filtrar. La verificación de vista depende
+solo de las partes, así que su veredicto se reutiliza. Con histéresis, los
+detectores bajan hasta su umbral y, en cada umbral de daño, las detecciones
+entre ambos son el soporte de M4.
 
-The best threshold maximizes the F1 of new damages at the main IoU; ties go to
-fewer false new damages, then to the higher threshold.
+El mejor umbral maximiza el F1 de daños nuevos en el IoU principal; los empates
+van a menos nuevos falsos y luego al umbral mayor.
 """
 
 from __future__ import annotations
@@ -18,12 +20,11 @@ import os
 from dataclasses import replace
 from typing import Callable, Dict, List, Optional, Sequence
 
-import numpy as np
 
 from src.evaluation.ground_truth import PairGroundTruth
 from src.evaluation.metrics import evaluate_pair, failed_pair, summarize
 from src.m1_preprocessing.validation import ImageValidationError
-from src.m3_damage.assignment.analyze import Detections, ImageAnalysis, finish_analysis
+from src.m3_damage.assignment.analyze import restrict_damages, split_support  # noqa: F401 (re-exported)
 from src.m4_comparison.report import build_report as build_comparison
 
 CSV_FILE = "barrido_umbral.csv"
@@ -36,36 +37,19 @@ CSV_COLUMNS = ["umbral_danos", "min_iou", "precision", "recall", "f1", "nuevos_r
                "detectados", "recall_deteccion", "detecciones_falsas"]
 
 
-def restrict_damages(analysis: ImageAnalysis, threshold: float) -> ImageAnalysis:
-    """The M3 result as if the damage detector had run at ``threshold`` (>= the original one).
-
-    Filters the detections **before** merging and merges again with the same
-    settings: a low-confidence duplicate that the threshold drops must not
-    keep enlarging the merged damage.
-    """
-    raw = analysis.raw_damages if analysis.raw_damages is not None else analysis.damages
-    raw_assignments = analysis.raw_assignments if analysis.raw_assignments is not None else analysis.assignments
-    keep = np.flatnonzero(raw.scores >= threshold)
-    damages = Detections(names=[raw.names[i] for i in keep], scores=raw.scores[keep],
-                         boxes=raw.boxes[keep], masks=raw.masks[keep])
-    assignments = [raw_assignments[i] for i in keep]
-    old = analysis.report
-    return finish_analysis(analysis.parts, damages, assignments, old["imagen"], old["width"], old["height"],
-                           file_name=old["archivo"], part_threshold=old["umbral_partes"],
-                           damage_threshold=threshold, min_overlap=old["umbral_solapamiento"],
-                           merge=analysis.merge)
-
-
 def sweep_pairs(pipeline, pairs: List[PairGroundTruth], settings, thresholds: Sequence[float],
                 ious: Sequence[float], force: bool = False,
                 on_pair: Optional[Callable[[int, PairGroundTruth, str], None]] = None) -> Dict[float, Dict[float, list]]:
-    """Evaluate every pair at every threshold and IoU.
+    """Evalúa cada par en cada umbral e IoU.
 
-    Returns:
-        ``{threshold: {iou: [evaluate_pair result per pair]}}``.
+    Devuelve:
+        ``{threshold: {iou: [resultado de evaluate_pair por par]}}``.
     """
     thresholds = sorted(thresholds)
-    base = replace(settings, damage_threshold=thresholds[0])
+    low = settings.hysteresis_threshold
+    lowest = thresholds[0] if low is None else min(thresholds[0], low)
+    # Corre los detectores una vez, con el umbral más bajo y sin histéresis propia.
+    base = replace(settings, damage_threshold=lowest, hysteresis_threshold=None)
     results = {t: {iou: [] for iou in ious} for t in thresholds}
     for index, truth in enumerate(pairs):
         name_a, name_b = os.path.basename(truth.path_a), os.path.basename(truth.path_b)
@@ -82,11 +66,18 @@ def sweep_pairs(pipeline, pairs: List[PairGroundTruth], settings, thresholds: Se
 
         vista = pair.comparison["verificacion_vista"]
         for t in thresholds:
-            report_a = restrict_damages(pair.a.analysis, t).report
-            report_b = restrict_damages(pair.b.analysis, t).report
+            support = {}
+            if low is not None and low < t:
+                full_a, full_b = restrict_damages(pair.a.analysis, low), restrict_damages(pair.b.analysis, low)
+                (main_a, sup_a), (main_b, sup_b) = split_support(full_a, t), split_support(full_b, t)
+                report_a, report_b = main_a.report, main_b.report
+                support = {"apoyo_a": sup_a.report["danos"], "apoyo_b": sup_b.report["danos"], "umbral_apoyo": low}
+            else:
+                report_a = restrict_damages(pair.a.analysis, t).report
+                report_b = restrict_damages(pair.b.analysis, t).report
             comparison = build_comparison(report_a, report_b, settings.part_max_distance,
                                           settings.damage_max_distance, modelos=pipeline.checkpoints,
-                                          vista=vista, forzada=pair.comparison["comparacion_forzada"])
+                                          vista=vista, forzada=pair.comparison["comparacion_forzada"], **support)
             for iou in ious:
                 results[t][iou].append(evaluate_pair(truth, report_a, report_b, comparison, iou))
         if on_pair:
@@ -96,7 +87,7 @@ def sweep_pairs(pipeline, pairs: List[PairGroundTruth], settings, thresholds: Se
 
 
 def sweep_rows(results: Dict[float, Dict[float, list]]) -> List[dict]:
-    """One row per threshold and IoU with the metrics of new damages (the CSV)."""
+    """Una fila por umbral e IoU con las métricas de daños nuevos (el CSV)."""
     rows = []
     for t in sorted(results):
         for iou in sorted(results[t]):
@@ -112,7 +103,7 @@ def sweep_rows(results: Dict[float, Dict[float, list]]) -> List[dict]:
 
 
 def best_threshold(rows: List[dict], iou: float) -> Optional[dict]:
-    """Row with the highest F1 at ``iou``; ties: fewer false new damages, then the higher threshold."""
+    """Fila con el mayor F1 en ``iou``; empates: menos nuevos falsos y luego el umbral mayor."""
     candidates = [r for r in rows if r["min_iou"] == iou and r["f1"] is not None]
     if not candidates:
         return None
@@ -125,7 +116,7 @@ def _fmt(value) -> str:
 
 def save_sweep(output_dir: str, config: dict, rows: List[dict], best: Optional[dict],
                results: Dict[float, Dict[float, list]], figures: Sequence[str] = ()) -> Dict[str, str]:
-    """Write the CSV (one row per threshold and IoU), the JSON (plus per-pair detail) and a Markdown summary."""
+    """Escribe el CSV (una fila por umbral e IoU), el JSON (con detalle por par) y un resumen en Markdown."""
     os.makedirs(output_dir, exist_ok=True)
     csv_path = os.path.join(output_dir, CSV_FILE)
     with open(csv_path, "w", newline="", encoding="utf-8") as handle:
@@ -144,7 +135,7 @@ def save_sweep(output_dir: str, config: dict, rows: List[dict], best: Optional[d
     lines = [f"# Barrido del umbral de confianza de daños: {config['lote']}", "",
              f"- Pares: {config['pares']}; IoU principal {main_iou}; forzados: {'sí' if config['forzar'] else 'no'}",
              f"- Fijos: umbral de partes {config['umbral_partes']}, distancia de partes {config['distancia_partes']}, "
-             f"distancia de daños {config['distancia_danos']}", ""]
+             f"distancia de daños {config['distancia_danos']}, histéresis {config.get('histeresis') or 'no'}", ""]
     if best:
         lines += [f"**Mejor umbral (F1 de nuevos, IoU ≥ {main_iou}): {best['umbral_danos']:.2f}** — "
                   f"P {_fmt(best['precision'])}, R {_fmt(best['recall'])}, F1 {_fmt(best['f1'])}, "

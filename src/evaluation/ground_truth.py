@@ -1,14 +1,13 @@
-"""Ground truth of an A/B batch labeled in CVAT and exported as COCO 1.0.
+"""Verdad de referencia de un lote A/B etiquetado en CVAT y exportado como COCO 1.0.
 
-A batch is a folder with ``images/`` and ``annotations/instances_images.json``.
-Each image is named ``pNN_<vista>_A.jpg`` or ``pNN_<vista>_B.jpg``; the two
-photos of a pair share ``pNN`` and the view.
+Un lote es una carpeta con ``images/`` y ``annotations/instances_images.json``.
+Cada imagen se llama ``pNN_<vista>_A.jpg`` o ``pNN_<vista>_B.jpg``; las dos fotos
+de un par comparten ``pNN`` y la vista.
 
-The same physical damage carries the same ``dano_id`` attribute in A and B.
-Its expected state follows from where it appears: only in B is ``nuevo``, in
-both is ``preexistente`` and only in A is ``no_visible``. An annotation without
-``dano_id`` is a damage of its own, so it is ``nuevo`` in B and
-``no_visible`` in A.
+Un mismo daño físico lleva el mismo atributo ``dano_id`` en A y B. Su estado
+esperado depende de dónde aparece: solo en B es ``nuevo``, en ambas es
+``preexistente`` y solo en A es ``no_visible``. Una anotación sin ``dano_id`` es
+un daño aparte: ``nuevo`` en B y ``no_visible`` en A.
 """
 
 from __future__ import annotations
@@ -24,17 +23,18 @@ from src.m4_comparison.damages import NO_VISIBLE, NUEVO, PREEXISTENTE
 
 IMAGES_SUBDIR = "images"
 ANNOTATIONS_FILE = os.path.join("annotations", "instances_images.json")
-PAIR_FILE_PATTERN = re.compile(r"^(p\d+)_(.+)_([AB])\.(?:jpe?g|png)$", re.IGNORECASE)
+# La vista excluye separadores de ruta: el nombre se une a ``images/`` y no debe salir de ahí.
+PAIR_FILE_PATTERN = re.compile(r"^(p\d+)_([^/\\]+)_([AB])\.(?:jpe?g|png)$", re.IGNORECASE) # r"^(p\d+)_(.+)_([AB])\.(?:jpe?g|png)$"  ./venv_cuda/Scripts/python.exe -m pytest tests/evaluation/test_pair_file_pattern.py -q.
 DAMAGE_ID_ATTRIBUTE = "dano_id"
 
 
 class GroundTruthError(ValueError):
-    """The batch does not follow the naming or labeling rules."""
+    """El lote no sigue las reglas de nombres o etiquetado."""
 
 
 @dataclass(frozen=True)
 class LabeledDamage:
-    """One annotation: ``bbox`` is ``[x1, y1, x2, y2]`` in pixels of its image."""
+    """Una anotación: ``bbox`` es ``[x1, y1, x2, y2]`` en píxeles de su imagen."""
 
     annotation_id: int
     tipo: str
@@ -44,10 +44,10 @@ class LabeledDamage:
 
 @dataclass(frozen=True)
 class PhysicalDamage:
-    """A real damage of the pair, seen in A, in B or in both.
+    """Un daño real del par, visto en A, en B o en ambas.
 
-    ``index_a`` / ``index_b`` point into :attr:`PairGroundTruth.danos_a` /
-    ``danos_b``; ``None`` where the damage is not visible.
+    ``index_a`` / ``index_b`` apuntan a :attr:`PairGroundTruth.danos_a` /
+    ``danos_b``; ``None`` donde el daño no es visible.
     """
 
     id: str
@@ -65,13 +65,13 @@ class PairGroundTruth:
     path_b: str
     danos_a: List[LabeledDamage] = field(default_factory=list)
     danos_b: List[LabeledDamage] = field(default_factory=list)
-    # (width, height) of each image as labeled, from the COCO file; the boxes
-    # are in these pixels. ``None`` when unknown (no rescaling is done).
+    # (ancho, alto) de cada imagen tal como se etiquetó, del archivo COCO; las cajas
+    # están en estos píxeles. ``None`` si se desconoce (no se reescala).
     size_a: Optional[Tuple[int, int]] = None
     size_b: Optional[Tuple[int, int]] = None
 
     def physical_damages(self) -> List[PhysicalDamage]:
-        """Group the annotations of A and B into real damages with their expected state."""
+        """Agrupa las anotaciones de A y B en daños reales con su estado esperado."""
         by_id_a = _index_by_damage_id(self.danos_a, f"{self.par} A")
         by_id_b = _index_by_damage_id(self.danos_b, f"{self.par} B")
 
@@ -113,12 +113,12 @@ def _damage_id(annotation: dict) -> Optional[int]:
 
 
 def load_batch(batch_dir: str, annotations_path: Optional[str] = None) -> List[PairGroundTruth]:
-    """Read a batch and return its pairs sorted by name.
+    """Lee un lote y devuelve sus pares ordenados por nombre.
 
-    Raises:
-        GroundTruthError: a file name does not follow ``pNN_<vista>_{A,B}``, a
-            pair lacks one photo, an image of the JSON is not on disk or a
-            ``dano_id`` is repeated in one image.
+    Lanza:
+        GroundTruthError: un nombre no sigue ``pNN_<vista>_{A,B}``, a un par le
+            falta una foto, una imagen del JSON no está en disco o un ``dano_id``
+            se repite en una imagen.
     """
     annotations_path = annotations_path or os.path.join(batch_dir, ANNOTATIONS_FILE)
     with open(annotations_path, encoding="utf-8") as handle:

@@ -1,0 +1,27 @@
+# Interface theme of src/app/streamlit_app_v2.py. Fixed to light so the text keeps its
+# contrast even when the browser is in dark mode (the page CSS assumes a light background).
+# Streamlit reads this file when it is started from the project root.
+
+[theme]
+base = "light"
+primaryColor = "#642C4C"
+backgroundColor = "#F5F5F2"
+secondaryBackgroundColor = "#EEEEEA"
+textColor = "#24272D"
+linkColor = "#642C4C"
+borderColor = "#E3E3DF"
+dataframeBorderColor = "#E3E3DF"
+showWidgetBorder = true
+baseRadius = "0.5rem"
+buttonRadius = "0.5rem"
+font = "'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+headingFont = "'Segoe UI Variable Display', 'Segoe UI', Inter, system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+codeFont = "'Cascadia Mono', 'JetBrains Mono', Consolas, ui-monospace, monospace"
+headingFontWeights = [650, 600, 600, 600, 600, 600]
+
+[client]
+# Hides the "Deploy" button and the developer menu, which are in English.
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false

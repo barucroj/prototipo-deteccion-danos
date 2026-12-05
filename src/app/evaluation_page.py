@@ -1,8 +1,8 @@
-"""Web page that evaluates a labeled batch of A/B pairs (``src.evaluation``).
+"""Página web que evalúa un lote etiquetado de pares A/B (``src.evaluation``).
 
-Uses the sidebar settings of the app, so the thresholds can be tried on the
-whole batch. Results are written to an output folder and can be reopened
-without running the models again.
+Usa los ajustes de la barra lateral, así los umbrales se prueban sobre todo el
+lote. Los resultados se guardan en una carpeta y se pueden reabrir sin volver
+a correr los modelos.
 """
 
 import os
@@ -118,7 +118,7 @@ def _show_pair(record, iou, output_dir):
 
 
 def show_batch_evaluation(settings, get_pipeline, project_root: str) -> None:
-    """The page. ``get_pipeline()`` returns the cached :class:`PairPipeline`."""
+    """La página. ``get_pipeline()`` devuelve el :class:`PairPipeline` en caché."""
     st.caption("Corre M1→M4 sobre cada par de un lote etiquetado en CVAT (COCO 1.0) y lo compara con las "
                "etiquetas. Usa los umbrales de la barra lateral.")
     batch_dir, output_dir, force, min_iou = _batch_inputs(project_root)

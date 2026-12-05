@@ -15,8 +15,10 @@ pytest.importorskip("pycocotools")
 # ------------------------------------------------------------------------ variants
 def test_variants_cover_raw_and_every_step_combination():
     assert VARIANTS[BASELINE] is None
-    flags = {name: (cfg.specular, cfg.clahe) for name, cfg in VARIANTS.items() if cfg is not None}
-    assert flags == {"specular": (True, False), "clahe": (False, True), "both": (True, True)}
+    flags = {name: cfg.clahe for name, cfg in VARIANTS.items() if cfg is not None}
+    assert flags == {"clahe": True, "m1_v2": True}
+    assert VARIANTS["m1_v2"].full_hd and VARIANTS["m1_v2"].framing == "full"
+    assert not VARIANTS["m1_v2"].vehicle and not VARIANTS["m1_v2"].flat_background
 
 
 def test_cli_defaults_to_test_split_and_all_variants():
@@ -34,7 +36,7 @@ def test_transform_with_no_steps_is_an_exact_round_trip():
     rng = np.random.default_rng(0)
     image = _tensor(rng.integers(0, 256, (24, 32, 3), dtype=np.uint8))
     target = {"boxes": torch.tensor([[1.0, 2.0, 3.0, 4.0]])}
-    out, out_target = PreprocessTransform(PreprocessConfig(specular=False, clahe=False))(image, target)
+    out, out_target = PreprocessTransform(PreprocessConfig(clahe=False))(image, target)
     assert torch.equal(out, image)
     assert out_target is target
 
@@ -43,7 +45,7 @@ def test_transform_matches_the_pipeline_and_handles_the_channel_order():
     rgb = np.zeros((40, 60, 3), dtype=np.uint8)
     rgb[:] = (170, 30, 30)  # red body, RGB
     rgb[10:25, 20:40] = (255, 250, 250)  # glare
-    config = PreprocessConfig(specular=True, clahe=True)
+    config = PreprocessConfig(clahe=True)
 
     out, _ = PreprocessTransform(config)(_tensor(rgb), {})
 

@@ -43,31 +43,31 @@ def test_checkpoint_records_the_preprocess_variant():
     class DS:
         num_classes, categories, class_map = 3, {1: "door", 2: "hood"}, None
 
-    args = build_arg_parser(MASK_CONFIG).parse_args(["--preprocess", "specular"])
+    args = build_arg_parser(MASK_CONFIG).parse_args(["--preprocess", "clahe"])
     payload = build_checkpoint_payload(torch.nn.Linear(1, 1), DS(), MASK_CONFIG, args,
                                        epoch=1, augmented=True)
-    assert payload["preprocess"] == "specular"
+    assert payload["preprocess"] == "clahe"
 
 
 # ---------------------------------------------------------------- experiment planning
 def test_variants_mode_evaluates_one_checkpoint_per_variant_with_raw_first():
-    arms, labels = plan_arms("base.pth", None, ["clahe", "raw", "specular"], BASELINE)
+    arms, labels = plan_arms("base.pth", None, ["clahe", "raw", "m1_v2"], BASELINE)
     assert arms == [("raw", "base.pth", "raw"), ("clahe", "base.pth", "clahe"),
-                    ("specular", "base.pth", "specular")]
+                    ("m1_v2", "base.pth", "m1_v2")]
     assert labels == {}
 
 
 def test_retraining_mode_compares_each_model_on_its_own_input():
-    arms, labels = plan_arms("base.pth", "m1.pth", ["raw"], BASELINE, trained_variant="specular")
+    arms, labels = plan_arms("base.pth", "m1.pth", ["raw"], BASELINE, trained_variant="m1_v2")
     assert arms == [("raw", "base.pth", "raw"),
-                    ("retrained", "m1.pth", "specular"),
+                    ("retrained", "m1.pth", "m1_v2"),
                     ("retrained_raw_input", "m1.pth", "raw")]
     assert set(labels) == {"raw", "retrained", "retrained_raw_input"}
 
 
 def test_baseline_checkpoint_must_be_trained_on_raw_images():
     with pytest.raises(SystemExit):
-        plan_arms("m1.pth", None, ["raw"], "specular")
+        plan_arms("m1.pth", None, ["raw"], "m1_v2")
 
 
 def test_retrained_checkpoint_must_be_trained_with_m1():

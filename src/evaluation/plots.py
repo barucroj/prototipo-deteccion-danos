@@ -1,8 +1,8 @@
-"""Figures of the damage-threshold sweep, as PNG for the report.
+"""Figuras del barrido del umbral de daño, en PNG para el reporte.
 
-Colors are the first categorical slots of a palette validated for color-vision
-deficiency; two of them sit below 3:1 contrast on white, so every series also
-has its own marker and a direct label at its end.
+Los colores son los primeros de una paleta validada para daltonismo; dos quedan
+bajo contraste 3:1 sobre blanco, así que cada serie tiene además su marcador y
+una etiqueta directa al final.
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def _save(fig, output_dir: str, name: str) -> str:
 
 
 def plot_sweep(rows: List[dict], best: Optional[dict], main_iou: float, n_pairs: int, output_dir: str) -> List[str]:
-    """Write the sweep figures in ``output_dir`` and return their paths."""
+    """Escribe las figuras del barrido en ``output_dir`` y devuelve sus rutas."""
     os.makedirs(output_dir, exist_ok=True)
     main = [r for r in rows if r["min_iou"] == main_iou]
     xs = [r["umbral_danos"] for r in main]

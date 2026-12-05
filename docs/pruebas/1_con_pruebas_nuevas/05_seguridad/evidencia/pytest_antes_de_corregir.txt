@@ -1,0 +1,200 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.9.13, pytest-8.4.2, pluggy-1.6.0 -- C:\Users\barucroj\Desktop\IPN\TTR\Code\prototipo-deteccion-danos\venv_cuda\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\barucroj\Desktop\IPN\TTR\Code\prototipo-deteccion-danos
+plugins: anyio-4.12.1
+collecting ... collected 46 items
+
+tests/security/test_malicious_inputs.py::test_non_image_content_with_image_extension_is_rejected[vacio.jpg--ilegible] PASSED [  2%]
+tests/security/test_malicious_inputs.py::test_non_image_content_with_image_extension_is_rejected[texto.jpg-no soy una imagen-ilegible] PASSED [  4%]
+tests/security/test_malicious_inputs.py::test_non_image_content_with_image_extension_is_rejected[script.png-#!/bin/sh\nrm -rf /\n-ilegible] PASSED [  6%]
+tests/security/test_malicious_inputs.py::test_non_image_content_with_image_extension_is_rejected[pagina.jpg-<html><script>alert(1)</script></html>-ilegible] PASSED [  8%]
+tests/security/test_malicious_inputs.py::test_non_image_content_with_image_extension_is_rejected[ejecutable.jpg-MZ\x90\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00-ilegible] PASSED [ 10%]
+tests/security/test_malicious_inputs.py::test_non_image_content_with_image_extension_is_rejected[documento.png-%PDF-1.4\n%\xe2\xe3\xcf\xd3\n-ilegible] PASSED [ 13%]
+tests/security/test_malicious_inputs.py::test_real_image_in_a_format_not_allowed_is_rejected_even_named_jpg[GIF] PASSED [ 15%]
+tests/security/test_malicious_inputs.py::test_real_image_in_a_format_not_allowed_is_rejected_even_named_jpg[BMP] PASSED [ 17%]
+tests/security/test_malicious_inputs.py::test_real_image_in_a_format_not_allowed_is_rejected_even_named_jpg[TIFF] PASSED [ 19%]
+tests/security/test_malicious_inputs.py::test_real_image_in_a_format_not_allowed_is_rejected_even_named_jpg[WEBP] PASSED [ 21%]
+tests/security/test_malicious_inputs.py::test_jpg_cut_in_half_is_rejected PASSED [ 23%]
+tests/security/test_malicious_inputs.py::test_invalid_exif_orientation_is_ignored PASSED [ 26%]
+tests/security/test_malicious_inputs.py::test_decompression_bomb_is_rejected_as_invalid_image[20000-20000] FAILED [ 28%]
+tests/security/test_malicious_inputs.py::test_decompression_bomb_is_rejected_as_invalid_image[60000-60000] FAILED [ 30%]
+tests/security/test_malicious_inputs.py::test_extreme_aspect_ratio_is_rejected_by_size PASSED [ 32%]
+tests/security/test_malicious_inputs.py::test_uploaded_file_name_cannot_write_outside_its_folder[../../fuera.jpg] PASSED [ 34%]
+tests/security/test_malicious_inputs.py::test_uploaded_file_name_cannot_write_outside_its_folder[..\\..\\fuera.jpg] PASSED [ 36%]
+tests/security/test_malicious_inputs.py::test_uploaded_file_name_cannot_write_outside_its_folder[C:\\Windows\\System32\\fuera.jpg] PASSED [ 39%]
+tests/security/test_malicious_inputs.py::test_uploaded_file_name_cannot_write_outside_its_folder[/etc/fuera.jpg] PASSED [ 41%]
+tests/security/test_malicious_inputs.py::test_uploaded_file_name_cannot_write_outside_its_folder[carpeta/../../fuera.jpg] PASSED [ 43%]
+tests/security/test_malicious_inputs.py::test_photos_a_and_b_with_the_same_name_do_not_overwrite_each_other PASSED [ 45%]
+tests/evaluation/test_pair_file_pattern.py::test_valid_names_are_accepted_and_split[p01_duster-front_A.jpg-p01-duster-front-A] PASSED [ 47%]
+tests/evaluation/test_pair_file_pattern.py::test_valid_names_are_accepted_and_split[p01_duster-front_B.jpg-p01-duster-front-B] PASSED [ 50%]
+tests/evaluation/test_pair_file_pattern.py::test_valid_names_are_accepted_and_split[p53_b3-jeep-left_B.jpeg-p53-b3-jeep-left-B] PASSED [ 52%]
+tests/evaluation/test_pair_file_pattern.py::test_valid_names_are_accepted_and_split[p7_x_A.png-p7-x-A] PASSED [ 54%]
+tests/evaluation/test_pair_file_pattern.py::test_valid_names_are_accepted_and_split[p100_vista_B.jpg-p100-vista-B] PASSED [ 56%]
+tests/evaluation/test_pair_file_pattern.py::test_valid_names_are_accepted_and_split[P12_Jetta-Lado_b.JPG-P12-Jetta-Lado-b] PASSED [ 58%]
+tests/evaluation/test_pair_file_pattern.py::test_valid_names_are_accepted_and_split[p02_con_guion_bajo_A.jpg-p02-con_guion_bajo-A] PASSED [ 60%]
+tests/evaluation/test_pair_file_pattern.py::test_valid_names_are_accepted_and_split[p03_vista con espacio_B.png-p03-vista con espacio-B] PASSED [ 63%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[01_duster_A.jpg-falta la p del n\xfamero de par] PASSED [ 65%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[p_duster_A.jpg-el par no tiene n\xfamero] PASSED [ 67%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[pXX_duster_A.jpg-el n\xfamero de par no es num\xe9rico] PASSED [ 69%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[p01_A.jpg-falta la vista] PASSED [ 71%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[p01__A.jpg-vista vac\xeda] PASSED [ 73%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[p01_duster_C.jpg-lado distinto de A o B] PASSED [ 76%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[p01_duster_AB.jpg-lado de dos letras] PASSED [ 78%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[p01_duster_A.gif-extensi\xf3n no admitida] PASSED [ 80%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[p01_duster_A.jpg.exe-extensi\xf3n doble] PASSED [ 82%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[p01_duster_A-sin extensi\xf3n] PASSED [ 84%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[p01_duster-A.jpg-lado separado con guion] PASSED [ 86%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[ p01_duster_A.jpg-espacio al inicio] PASSED [ 89%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[p01_duster_A.jpg -espacio al final] PASSED [ 91%]
+tests/evaluation/test_pair_file_pattern.py::test_invalid_names_are_rejected[images/p01_duster_A.jpg-ruta antes del nombre] PASSED [ 93%]
+tests/evaluation/test_pair_file_pattern.py::test_names_with_path_separators_are_rejected[p01_x/../../secreto_A.jpg] FAILED [ 95%]
+tests/evaluation/test_pair_file_pattern.py::test_names_with_path_separators_are_rejected[p01_..\\..\\secreto_A.jpg] FAILED [ 97%]
+tests/evaluation/test_pair_file_pattern.py::test_names_with_path_separators_are_rejected[p01_../fuera_B.png] FAILED [100%]
+
+================================== FAILURES ===================================
+______ test_decompression_bomb_is_rejected_as_invalid_image[20000-20000] ______
+
+tmp_path = WindowsPath('C:/Users/barucroj/AppData/Local/Temp/pytest-of-barucroj/pytest-2/test_decompression_bomb_is_rej0')
+width = 20000, height = 20000
+
+    @pytest.mark.parametrize("width, height", [(20000, 20000), (60000, 60000)])
+    def test_decompression_bomb_is_rejected_as_invalid_image(tmp_path, width, height):
+        """A few hundred bytes that declare billions of bytes of pixels must not be decoded."""
+        path = tmp_path / "bomba.png"
+        path.write_bytes(_png_header_only(width, height))
+        assert os.path.getsize(path) < 1000
+        with pytest.raises(ImageValidationError) as error:
+>           validate_image(str(path))
+
+tests\security\test_malicious_inputs.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\m1_preprocessing\validation.py:104: in validate_image
+    info = inspect_image(path)
+src\m1_preprocessing\validation.py:75: in inspect_image
+    with Image.open(path) as image:
+venv_cuda\lib\site-packages\PIL\Image.py:3559: in open
+    im = _open_core(fp, filename, prefix, formats)
+venv_cuda\lib\site-packages\PIL\Image.py:3548: in _open_core
+    _decompression_bomb_check(im.size)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+size = (20000, 20000)
+
+    def _decompression_bomb_check(size: tuple[int, int]) -> None:
+        if MAX_IMAGE_PIXELS is None:
+            return
+    
+        pixels = max(1, size[0]) * max(1, size[1])
+    
+        if pixels > 2 * MAX_IMAGE_PIXELS:
+            msg = (
+                f"Image size ({pixels} pixels) exceeds limit of {2 * MAX_IMAGE_PIXELS} "
+                "pixels, could be decompression bomb DOS attack."
+            )
+>           raise DecompressionBombError(msg)
+E           PIL.Image.DecompressionBombError: Image size (400000000 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+
+venv_cuda\lib\site-packages\PIL\Image.py:3449: DecompressionBombError
+______ test_decompression_bomb_is_rejected_as_invalid_image[60000-60000] ______
+
+tmp_path = WindowsPath('C:/Users/barucroj/AppData/Local/Temp/pytest-of-barucroj/pytest-2/test_decompression_bomb_is_rej1')
+width = 60000, height = 60000
+
+    @pytest.mark.parametrize("width, height", [(20000, 20000), (60000, 60000)])
+    def test_decompression_bomb_is_rejected_as_invalid_image(tmp_path, width, height):
+        """A few hundred bytes that declare billions of bytes of pixels must not be decoded."""
+        path = tmp_path / "bomba.png"
+        path.write_bytes(_png_header_only(width, height))
+        assert os.path.getsize(path) < 1000
+        with pytest.raises(ImageValidationError) as error:
+>           validate_image(str(path))
+
+tests\security\test_malicious_inputs.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\m1_preprocessing\validation.py:104: in validate_image
+    info = inspect_image(path)
+src\m1_preprocessing\validation.py:75: in inspect_image
+    with Image.open(path) as image:
+venv_cuda\lib\site-packages\PIL\Image.py:3559: in open
+    im = _open_core(fp, filename, prefix, formats)
+venv_cuda\lib\site-packages\PIL\Image.py:3548: in _open_core
+    _decompression_bomb_check(im.size)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+size = (60000, 60000)
+
+    def _decompression_bomb_check(size: tuple[int, int]) -> None:
+        if MAX_IMAGE_PIXELS is None:
+            return
+    
+        pixels = max(1, size[0]) * max(1, size[1])
+    
+        if pixels > 2 * MAX_IMAGE_PIXELS:
+            msg = (
+                f"Image size ({pixels} pixels) exceeds limit of {2 * MAX_IMAGE_PIXELS} "
+                "pixels, could be decompression bomb DOS attack."
+            )
+>           raise DecompressionBombError(msg)
+E           PIL.Image.DecompressionBombError: Image size (3600000000 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+
+venv_cuda\lib\site-packages\PIL\Image.py:3449: DecompressionBombError
+___ test_names_with_path_separators_are_rejected[p01_x/../../secreto_A.jpg] ___
+
+name = 'p01_x/../../secreto_A.jpg'
+
+    @pytest.mark.parametrize("name", [
+        "p01_x/../../secreto_A.jpg",
+        "p01_..\\..\\secreto_A.jpg",
+        "p01_../fuera_B.png",
+    ])
+    def test_names_with_path_separators_are_rejected(name):
+        """The view is part of a file name: a "/" or "\\" would make the loader leave ``images/``."""
+>       assert PAIR_FILE_PATTERN.match(name) is None
+E       AssertionError: assert <re.Match object; span=(0, 25), match='p01_x/../../secreto_A.jpg'> is None
+E        +  where <re.Match object; span=(0, 25), match='p01_x/../../secreto_A.jpg'> = <built-in method match of re.Pattern object at 0x000001E9FFF0EB90>('p01_x/../../secreto_A.jpg')
+E        +    where <built-in method match of re.Pattern object at 0x000001E9FFF0EB90> = re.compile('^(p\\d+)_(.+)_([AB])\\.(?:jpe?g|png)$', re.IGNORECASE).match
+
+tests\evaluation\test_pair_file_pattern.py:58: AssertionError
+___ test_names_with_path_separators_are_rejected[p01_..\\..\\secreto_A.jpg] ___
+
+name = 'p01_..\\..\\secreto_A.jpg'
+
+    @pytest.mark.parametrize("name", [
+        "p01_x/../../secreto_A.jpg",
+        "p01_..\\..\\secreto_A.jpg",
+        "p01_../fuera_B.png",
+    ])
+    def test_names_with_path_separators_are_rejected(name):
+        """The view is part of a file name: a "/" or "\\" would make the loader leave ``images/``."""
+>       assert PAIR_FILE_PATTERN.match(name) is None
+E       AssertionError: assert <re.Match object; span=(0, 23), match='p01_..\\..\\secreto_A.jpg'> is None
+E        +  where <re.Match object; span=(0, 23), match='p01_..\\..\\secreto_A.jpg'> = <built-in method match of re.Pattern object at 0x000001E9FFF0EB90>('p01_..\\..\\secreto_A.jpg')
+E        +    where <built-in method match of re.Pattern object at 0x000001E9FFF0EB90> = re.compile('^(p\\d+)_(.+)_([AB])\\.(?:jpe?g|png)$', re.IGNORECASE).match
+
+tests\evaluation\test_pair_file_pattern.py:58: AssertionError
+______ test_names_with_path_separators_are_rejected[p01_../fuera_B.png] _______
+
+name = 'p01_../fuera_B.png'
+
+    @pytest.mark.parametrize("name", [
+        "p01_x/../../secreto_A.jpg",
+        "p01_..\\..\\secreto_A.jpg",
+        "p01_../fuera_B.png",
+    ])
+    def test_names_with_path_separators_are_rejected(name):
+        """The view is part of a file name: a "/" or "\\" would make the loader leave ``images/``."""
+>       assert PAIR_FILE_PATTERN.match(name) is None
+E       AssertionError: assert <re.Match object; span=(0, 18), match='p01_../fuera_B.png'> is None
+E        +  where <re.Match object; span=(0, 18), match='p01_../fuera_B.png'> = <built-in method match of re.Pattern object at 0x000001E9FFF0EB90>('p01_../fuera_B.png')
+E        +    where <built-in method match of re.Pattern object at 0x000001E9FFF0EB90> = re.compile('^(p\\d+)_(.+)_([AB])\\.(?:jpe?g|png)$', re.IGNORECASE).match
+
+tests\evaluation\test_pair_file_pattern.py:58: AssertionError
+- generated xml file: C:\Users\barucroj\Desktop\IPN\TTR\Code\prototipo-deteccion-danos\docs\pruebas\_corridas\seguridad_regex_antes.xml -
+=========================== short test summary info ===========================
+FAILED tests/security/test_malicious_inputs.py::test_decompression_bomb_is_rejected_as_invalid_image[20000-20000]
+FAILED tests/security/test_malicious_inputs.py::test_decompression_bomb_is_rejected_as_invalid_image[60000-60000]
+FAILED tests/evaluation/test_pair_file_pattern.py::test_names_with_path_separators_are_rejected[p01_x/../../secreto_A.jpg]
+FAILED tests/evaluation/test_pair_file_pattern.py::test_names_with_path_separators_are_rejected[p01_..\\..\\secreto_A.jpg]
+FAILED tests/evaluation/test_pair_file_pattern.py::test_names_with_path_separators_are_rejected[p01_../fuera_B.png]
+======================== 5 failed, 41 passed in 2.07s =========================

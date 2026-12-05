@@ -1,22 +1,21 @@
-"""Assign each detected damage to the car part it lies on (thesis module M3).
+"""Asigna cada daño detectado a la parte del auto donde está (módulo M3 de la tesis).
 
-The damage detector runs on the full image, so it knows *what* a damage is but
-not *where on the car* it is. This module answers that by intersecting each
-damage mask with the part instance masks from M2:
+El detector de daños corre sobre la imagen completa: sabe *qué* es un daño pero
+no *en qué parte del auto* está. Este módulo lo resuelve cruzando cada máscara de
+daño con las máscaras de instancias de partes de M2:
 
-* a damage belongs to the part instance holding the largest fraction of its
-  area, ``area(damage & part) / area(damage)``;
-* if no part reaches ``min_overlap`` the damage is left unassigned — it is
-  **kept**, never dropped, so a missed part cannot hide a damage;
-* ``rel_pos`` is the damage centroid normalized to the assigned part's box,
-  which is what M4 compares between the before and after images.
+* un daño pertenece a la instancia de parte que contiene la mayor fracción de su
+  área, ``area(damage & part) / area(damage)``;
+* si ninguna parte alcanza ``min_overlap``, el daño queda sin asignar: se
+  **conserva**, nunca se descarta, así una parte no detectada no oculta un daño;
+* ``rel_pos`` es el centroide del daño normalizado a la caja de su parte, lo que
+  M4 compara entre las imágenes de antes y después.
 
-Left/right part pairs are merged into one class (``front_door``), so the class
-name does not identify a part. Everything here works on part *instances*,
-addressed by their index in the list M2 produced.
+Los pares izquierda/derecha se fusionan en una clase (``front_door``), así el
+nombre de clase no identifica una parte. Todo aquí trabaja con *instancias*,
+según su índice en la lista que produjo M2.
 
-Pure numpy on purpose: no torch, no file I/O, so it is testable with
-synthetic masks.
+Solo numpy a propósito: sin torch ni archivos, para probarlo con máscaras sintéticas.
 """
 
 from __future__ import annotations
@@ -31,15 +30,15 @@ DEFAULT_MIN_OVERLAP = 0.5
 
 @dataclass(frozen=True)
 class Assignment:
-    """Where one damage sits.
+    """Dónde está un daño.
 
-    Args:
-        part_index: Index of the assigned part instance, or ``None`` when no
-            part reached the overlap threshold.
-        overlap: Fraction of the damage area inside the best part, in [0, 1].
-            Reported even when the damage is unassigned.
-        rel_pos: ``(x, y)`` of the damage centroid inside the assigned part's
-            box, each in [0, 1]. ``None`` when unassigned.
+    Argumentos:
+        part_index: Índice de la instancia de parte asignada, o ``None`` si
+            ninguna parte alcanzó el umbral de traslape.
+        overlap: Fracción del área del daño dentro de la mejor parte, en [0, 1].
+            Se reporta aunque el daño quede sin asignar.
+        rel_pos: ``(x, y)`` del centroide del daño dentro de la caja de su parte,
+            cada uno en [0, 1]. ``None`` si no se asignó.
     """
 
     part_index: Optional[int]
@@ -48,7 +47,7 @@ class Assignment:
 
 
 def _crop_window(mask: np.ndarray) -> Optional[Tuple[slice, slice]]:
-    """Row/column slices bounding the True pixels, or ``None`` if empty."""
+    """Rebanadas de fila/columna que encierran los píxeles True, o ``None`` si está vacía."""
     rows = np.flatnonzero(mask.any(axis=1))
     if rows.size == 0:
         return None
@@ -57,23 +56,23 @@ def _crop_window(mask: np.ndarray) -> Optional[Tuple[slice, slice]]:
 
 
 def overlap_fractions(damage_mask: np.ndarray, part_masks: Sequence[np.ndarray]) -> np.ndarray:
-    """``area(damage & part) / area(damage)`` for every part.
+    """``area(damage & part) / area(damage)`` para cada parte.
 
-    Args:
-        damage_mask: (H, W) boolean mask of one damage.
-        part_masks: (H, W) boolean masks, one per part instance.
+    Argumentos:
+        damage_mask: Máscara booleana (H, W) de un daño.
+        part_masks: Máscaras booleanas (H, W), una por instancia de parte.
 
-    Returns:
-        Float array of length ``len(part_masks)``. All zeros if the damage
-        mask is empty.
+    Devuelve:
+        Arreglo float de largo ``len(part_masks)``. Todo ceros si la máscara del
+        daño está vacía.
     """
     fractions = np.zeros(len(part_masks), dtype=np.float64)
     window = _crop_window(damage_mask)
     if window is None:
         return fractions
 
-    # Only the damage's bounding window can intersect anything; at 12 MP this
-    # avoids a full-image AND per part.
+    # Solo la ventana envolvente del daño puede cruzarse con algo; a 12 MP esto
+    # evita un AND de imagen completa por parte.
     damage_crop = damage_mask[window]
     area = int(damage_crop.sum())
     for i, part_mask in enumerate(part_masks):
@@ -82,16 +81,16 @@ def overlap_fractions(damage_mask: np.ndarray, part_masks: Sequence[np.ndarray])
 
 
 def relative_position(damage_mask: np.ndarray, part_box: Sequence[float]) -> Optional[Tuple[float, float]]:
-    """Damage centroid normalized to a part box.
+    """Centroide del daño normalizado a la caja de una parte.
 
-    Args:
-        damage_mask: (H, W) boolean mask of one damage.
-        part_box: ``[x1, y1, x2, y2]`` of the part, in pixels.
+    Argumentos:
+        damage_mask: Máscara booleana (H, W) de un daño.
+        part_box: ``[x1, y1, x2, y2]`` de la parte, en píxeles.
 
-    Returns:
-        ``(x, y)`` in [0, 1], clipped: a damage that spills past the part box
-        still gets a position on its edge. ``None`` if the mask is empty or
-        the box has no area.
+    Devuelve:
+        ``(x, y)`` en [0, 1], recortado: un daño que se sale de la caja recibe
+        una posición en su borde. ``None`` si la máscara está vacía o la caja no
+        tiene área.
     """
     x1, y1, x2, y2 = (float(v) for v in part_box)
     width, height = x2 - x1, y2 - y1
@@ -110,16 +109,16 @@ def relative_position(damage_mask: np.ndarray, part_box: Sequence[float]) -> Opt
 def assign_damage(damage_mask: np.ndarray, part_masks: Sequence[np.ndarray],
                   part_boxes: Sequence[Sequence[float]],
                   min_overlap: float = DEFAULT_MIN_OVERLAP) -> Assignment:
-    """Assign one damage to the part instance with the largest overlap.
+    """Asigna un daño a la instancia de parte con mayor traslape.
 
-    Args:
-        damage_mask: (H, W) boolean mask of the damage.
-        part_masks: (H, W) boolean masks, one per part instance.
-        part_boxes: ``[x1, y1, x2, y2]`` per part, same order as ``part_masks``.
-        min_overlap: Minimum overlap fraction to accept the assignment.
+    Argumentos:
+        damage_mask: Máscara booleana (H, W) del daño.
+        part_masks: Máscaras booleanas (H, W), una por instancia de parte.
+        part_boxes: ``[x1, y1, x2, y2]`` por parte, en el orden de ``part_masks``.
+        min_overlap: Fracción mínima de traslape para aceptar la asignación.
 
-    Ties go to the lowest index. M2 lists parts by descending confidence, so
-    that is the more confident part.
+    Los empates van al índice menor. M2 lista las partes por confianza
+    descendente, así que es la parte más confiable.
     """
     if len(part_masks) != len(part_boxes):
         raise ValueError(
@@ -141,5 +140,5 @@ def assign_damage(damage_mask: np.ndarray, part_masks: Sequence[np.ndarray],
 def assign_damages(damage_masks: Sequence[np.ndarray], part_masks: Sequence[np.ndarray],
                    part_boxes: Sequence[Sequence[float]],
                    min_overlap: float = DEFAULT_MIN_OVERLAP) -> List[Assignment]:
-    """:func:`assign_damage` for every damage, in order. Never drops one."""
+    """:func:`assign_damage` para cada daño, en orden. Nunca descarta uno."""
     return [assign_damage(mask, part_masks, part_boxes, min_overlap) for mask in damage_masks]

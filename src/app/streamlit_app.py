@@ -1,10 +1,10 @@
-"""Minimal web interface: upload a rental pair A/B and look at the result.
+"""Interfaz web mínima: sube un par de renta A/B y revisa el resultado.
 
     ./venv_cuda/Scripts/python.exe -m streamlit run src/app/streamlit_app.py
 
-Runs M1 -> M2 -> M3 -> M4 on the pair through :class:`src.pipeline.orchestrator.PairPipeline`.
-The models are loaded once per server process (``st.cache_resource``). A
-second mode evaluates a labeled batch (:mod:`src.app.evaluation_page`).
+Corre M1 -> M2 -> M3 -> M4 sobre el par con :class:`src.pipeline.orchestrator.PairPipeline`.
+Los modelos se cargan una vez por proceso del servidor (``st.cache_resource``). Un
+segundo modo evalúa un lote etiquetado (:mod:`src.app.evaluation_page`).
 """
 
 import json
@@ -24,8 +24,10 @@ from src.app.view import comparison_rows, damage_rows, part_rows, to_display  # 
 from src.detection_common.visualize import draw_detections  # noqa: E402
 from src.m1_preprocessing.pipeline import PreprocessConfig  # noqa: E402
 from src.m1_preprocessing.validation import ImageValidationError  # noqa: E402
+from src.m3_damage.assignment.analyze import DEFAULT_DAMAGE_THRESHOLD  # noqa: E402
 from src.m3_damage.assignment.merge import DEFAULT_MERGE_CONTAINMENT, DEFAULT_MERGE_IOU, MergeSettings  # noqa: E402
 from src.m3_damage.assignment.render import draw_analysis  # noqa: E402
+from src.m4_comparison.damages import DEFAULT_HYSTERESIS_THRESHOLD  # noqa: E402
 from src.m4_comparison.report import CHANGE_MAP_FILE, REPORT_FILE  # noqa: E402
 from src.pipeline.orchestrator import (DEFAULT_DAMAGE_CHECKPOINT, DEFAULT_PARTS_CHECKPOINT,  # noqa: E402
                                        PairPipeline, PipelineSettings)
@@ -39,9 +41,9 @@ def get_pipeline(parts_checkpoint: str, damage_checkpoint: str) -> PairPipeline:
 
 
 def save_upload(upload, folder: str) -> str:
-    """Write an uploaded file to disk: M1 validates and loads from a path.
+    """Guarda un archivo subido en disco: M1 valida y carga desde una ruta.
 
-    A and B go to separate folders, since both photos may share a name.
+    A y B van a carpetas distintas, pues ambas fotos pueden llamarse igual.
     """
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, os.path.basename(upload.name))
@@ -53,18 +55,17 @@ def save_upload(upload, folder: str) -> str:
 def sidebar() -> PipelineSettings:
     st.sidebar.header("Configuración")
     st.sidebar.subheader("M1. Preprocesamiento")
-    validate = st.sidebar.checkbox("Exigir resolución mínima 1920×1080", value=True)
+    validate = st.sidebar.checkbox(
+        "Exigir tamaño mínimo (lado menor de 800 px)", value=True,
+        help="Los detectores reducen toda imagen a un lado menor de 800 px; una foto más chica se tendría que ampliar.")
     equalize_size = st.sidebar.checkbox(
         "Igualar el tamaño de A y B", value=True,
         help="Reduce la foto más grande al lado largo de la otra; la más chica nunca se agranda.")
-    specular = st.sidebar.checkbox(
-        "Reducir reflejos especulares", value=False,
-        help="Los modelos vigentes (car_parts/v2, damage/v2) se entrenaron con imágenes crudas.")
     clahe = st.sidebar.checkbox("CLAHE", value=False)
 
     st.sidebar.subheader("M2 / M3. Detección")
     part_threshold = st.sidebar.slider("Umbral de confianza de partes", 0.05, 0.95, 0.70, 0.05)
-    damage_threshold = st.sidebar.slider("Umbral de confianza de daños", 0.05, 0.95, 0.50, 0.05)
+    damage_threshold = st.sidebar.slider("Umbral de confianza de daños", 0.05, 0.95, DEFAULT_DAMAGE_THRESHOLD, 0.05)
     min_overlap = st.sidebar.slider(
         "Solapamiento mínimo daño→parte", 0.05, 0.95, 0.50, 0.05,
         help="Fracción del daño que debe caer dentro de una parte para asignársela.")
@@ -83,16 +84,23 @@ def sidebar() -> PipelineSettings:
                                           help=distance_help)
     damage_max_distance = st.sidebar.slider("Distancia máxima entre daños", 0.05, 0.50, 0.15, 0.05,
                                             help=distance_help)
+    hysteresis = st.sidebar.checkbox(
+        "Buscar la pareja con un umbral más bajo (histéresis)", value=True,
+        help="Antes de llamar nuevo o no visible a un daño, lo busca en la otra foto entre las detecciones "
+             "de menor confianza. Esas detecciones nunca se reportan solas.")
+    hysteresis_threshold = st.sidebar.slider("Umbral bajo de la histéresis", 0.05, 0.95, DEFAULT_HYSTERESIS_THRESHOLD,
+                                             0.05, disabled=not hysteresis)
 
     with st.sidebar.expander("Modelos"):
         st.caption(f"Partes: `{os.path.relpath(DEFAULT_PARTS_CHECKPOINT, PROJECT_ROOT)}`")
         st.caption(f"Daños: `{os.path.relpath(DEFAULT_DAMAGE_CHECKPOINT, PROJECT_ROOT)}`")
 
-    return PipelineSettings(preprocess=PreprocessConfig(specular=specular, clahe=clahe), validate=validate,
+    return PipelineSettings(preprocess=PreprocessConfig(clahe=clahe), validate=validate,
                             equalize_size=equalize_size, part_threshold=part_threshold, damage_threshold=damage_threshold,
                             min_overlap=min_overlap, part_max_distance=part_max_distance,
                             merge=MergeSettings(merge_enabled, merge_iou, merge_containment),
-                            damage_max_distance=damage_max_distance)
+                            damage_max_distance=damage_max_distance,
+                            hysteresis_threshold=hysteresis_threshold if hysteresis else None)
 
 
 def show_image_result(result, title: str) -> None:

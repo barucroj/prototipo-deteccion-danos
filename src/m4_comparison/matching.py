@@ -1,9 +1,9 @@
-"""Distance-gated Hungarian matching shared by the part and damage stages of M4.
+"""Emparejamiento húngaro con umbral de distancia, compartido por las etapas de partes y daños de M4.
 
-Both stages pair points of image A with points of image B so that the total
-distance is minimal and no pair is farther apart than a threshold. Greedy
-nearest-neighbour matching is order dependent and can steal a point from a
-closer pair; :func:`scipy.optimize.linear_sum_assignment` is not.
+Ambas etapas emparejan puntos de la imagen A con puntos de la B para que la
+distancia total sea mínima y ningún par supere un umbral. El emparejamiento voraz
+por vecino más cercano depende del orden y puede robar un punto a un par más
+cercano; :func:`scipy.optimize.linear_sum_assignment` no.
 """
 
 from __future__ import annotations
@@ -16,19 +16,19 @@ from scipy.optimize import linear_sum_assignment
 
 def match_points(points_a: Sequence[Sequence[float]], points_b: Sequence[Sequence[float]],
                  max_distance: float) -> List[Tuple[int, int, float]]:
-    """Pair points of A and B minimizing the total Euclidean distance.
+    """Empareja puntos de A y B minimizando la distancia euclidiana total.
 
-    Args:
-        points_a / points_b: ``(x, y)`` per point, in the same normalized space.
-        max_distance: Pairs farther apart than this are not matched.
+    Argumentos:
+        points_a / points_b: ``(x, y)`` por punto, en el mismo espacio normalizado.
+        max_distance: Los pares más alejados que esto no se emparejan.
 
-    Returns:
-        ``(index_a, index_b, distance)`` per matched pair, sorted by
-        ``index_a``. Unlisted indices have no match.
+    Devuelve:
+        ``(index_a, index_b, distance)`` por par emparejado, ordenado por
+        ``index_a``. Los índices que no aparecen no tienen pareja.
 
-    Pairs beyond ``max_distance`` get a cost larger than any valid total, so
-    the solver first maximizes the number of valid pairs and only then
-    minimizes their distance; the invalid ones are dropped afterwards.
+    Los pares más allá de ``max_distance`` cuestan más que cualquier total válido,
+    así el solver primero maximiza el número de pares válidos y luego minimiza su
+    distancia; los inválidos se quitan al final.
     """
     if len(points_a) == 0 or len(points_b) == 0:
         return []

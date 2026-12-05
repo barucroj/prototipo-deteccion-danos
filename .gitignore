@@ -14,9 +14,15 @@ models/checkpoints/
 *.log
 .pytest_cache/
 htmlcov/
-CLAUDE.md
 prototipo_deteccion_danos.egg-info
 _git_rules.txt
 tests/m2_parts/outputs/
 tests/m3_damage/detector/outputs/
 tests/m3_damage/assignment/outputs/
+
+# Salidas pesadas de la corrida final y material de presentacion
+docs/resultados_sistema/corrida_final/pares/
+docs/resultados_sistema/corrida_final/excepcion_demostrativa/
+docs/presentacion/*
+!docs/presentacion/*.py
+~$*

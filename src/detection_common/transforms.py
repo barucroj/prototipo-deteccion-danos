@@ -1,28 +1,23 @@
-"""Training-time data augmentation for both detectors.
+"""Aumentación de datos durante el entrenamiento, para ambos detectores.
 
-Only applied to the training split. Never augment validation or test: the
-metric has to be measured on the real images, otherwise scores stop being
-comparable across runs.
+Solo se aplica al split de entrenamiento. Nunca a validación ni prueba: la
+métrica se mide sobre imágenes reales o deja de ser comparable entre corridas.
 
-Every transform here rewrites the target alongside the image. That coupling is
-the whole risk of augmentation for detection: if a flipped image keeps
-un-flipped boxes, training silently optimizes against wrong labels and the
-only symptom is a model that quietly gets worse. The flip is therefore covered
-by tests that check boxes and masks still land on the object.
+Cada transformación reescribe el target junto con la imagen. Ese es el riesgo de
+aumentar en detección: si una imagen volteada conserva cajas sin voltear, el
+modelo aprende etiquetas erróneas en silencio. Por eso hay pruebas que verifican
+que cajas y máscaras sigan sobre el objeto.
 
-Which transforms, and why these:
+Transformaciones elegidas:
 
-- Horizontal flip — a mirrored car is still a valid car, so this roughly
-  doubles the effective dataset for free. The single highest-value transform
-  here, especially for the 333-image car-parts split.
-- Brightness / contrast / saturation jitter — rental photos are taken by
-  non-experts under whatever lighting exists, so this is the project's real
-  domain variation rather than a generic trick.
+- Volteo horizontal: un auto en espejo sigue siendo válido, así casi se duplica
+  el dataset. Es la más valiosa, sobre todo para las 333 imágenes de car-parts.
+- Variación de brillo, contraste y saturación: las fotos de renta las toman no
+  expertos con la luz que haya; es la variación real del dominio.
 
-Deliberately excluded: vertical flips and large rotations (an upside-down car
-does not occur in this domain and teaches the model noise), and random crops
-(a crop can cut a scratch in half and leave an annotation that no longer
-describes what is in the image).
+Excluidas a propósito: volteos verticales y rotaciones grandes (un auto de cabeza
+no ocurre aquí y solo enseña ruido) y recortes aleatorios (pueden partir un rayón
+y dejar una anotación que ya no describe la imagen).
 """
 
 from __future__ import annotations
@@ -34,7 +29,7 @@ from torchvision.transforms import ColorJitter
 
 
 class Compose:
-    """Chains transforms that each take and return ``(image, target)``."""
+    """Encadena transformaciones que reciben y devuelven ``(image, target)``."""
 
     def __init__(self, transforms):
         self.transforms = list(transforms)
@@ -50,11 +45,11 @@ class Compose:
 
 
 class RandomHorizontalFlip:
-    """Mirrors the image and its boxes and masks with probability ``p``.
+    """Refleja la imagen con sus cajas y máscaras con probabilidad ``p``.
 
-    Boxes are xyxy in pixels, so a mirror maps ``[x1, x2]`` to
-    ``[W - x2, W - x1]`` — the coordinates swap places, which is why this
-    cannot be written as a single subtraction per corner.
+    Las cajas son xyxy en píxeles, así el espejo lleva ``[x1, x2]`` a
+    ``[W - x2, W - x1]``: las coordenadas se intercambian, por eso no basta una
+    resta por esquina.
     """
 
     def __init__(self, p: float = 0.5):
@@ -85,12 +80,11 @@ class RandomHorizontalFlip:
 
 
 class RandomPhotometricJitter:
-    """Randomly perturbs brightness, contrast and saturation.
+    """Altera al azar brillo, contraste y saturación.
 
-    Geometry is untouched, so the target passes through unchanged. Hue is
-    deliberately left alone: recoloring a car does not reflect real capture
-    variation and would only blur the color cues that separate a rust-stained
-    scratch from a shadow.
+    La geometría no cambia, así el target pasa igual. El tono no se toca a
+    propósito: recolorear un auto no refleja la captura real y borraría las
+    pistas de color que separan un rayón oxidado de una sombra.
     """
 
     def __init__(self, brightness: float = 0.3, contrast: float = 0.3,
@@ -102,8 +96,8 @@ class RandomPhotometricJitter:
     def __call__(self, image, target):
         if random.random() >= self.p:
             return image, target
-        # ColorJitter can push values outside [0, 1]; detection backbones
-        # expect the same range the dataset produces.
+        # ColorJitter puede sacar valores de [0, 1]; los backbones de detección
+        # esperan el mismo rango que produce el dataset.
         return self.jitter(image).clamp_(0.0, 1.0), target
 
     def __repr__(self):
@@ -113,10 +107,10 @@ class RandomPhotometricJitter:
 def build_train_transforms(hflip_prob: float = 0.5, jitter_prob: float = 0.5,
                            brightness: float = 0.3, contrast: float = 0.3,
                            saturation: float = 0.2):
-    """The default training augmentation pipeline for both detectors.
+    """Pipeline de aumentación por defecto para ambos detectores.
 
-    Returns ``None`` when every probability is zero, so callers can pass the
-    result straight to the dataset to mean "no augmentation".
+    Devuelve ``None`` si todas las probabilidades son cero, así quien llama puede
+    pasarlo directo al dataset como "sin aumentación".
     """
     transforms = []
     if hflip_prob > 0:

@@ -7,7 +7,7 @@ from src.m1_preprocessing.pair_size import STEP_NAME, limit_long_side, pair_max_
 from src.m1_preprocessing.pipeline import PreprocessConfig, preprocess_file
 from src.m1_preprocessing.validation import ImageInfo
 
-OFF = PreprocessConfig(specular=False, clahe=False)
+OFF = PreprocessConfig(clahe=False)
 
 
 def test_only_the_larger_photo_gets_a_limit():

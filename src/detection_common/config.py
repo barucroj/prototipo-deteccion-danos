@@ -1,10 +1,8 @@
-"""Per-dataset configuration for a detector.
+"""Configuración por dataset de un detector.
 
-Everything that differs between the two detectors in this project lives in a
-``DetectorConfig``; the training loop, dataset wrapper, model builder and
-evaluation code in this package are dataset-agnostic and driven entirely by
-one of these objects. Adding a third detector means adding a config, not
-copying a pipeline.
+Todo lo que distingue a los dos detectores vive en un ``DetectorConfig``; el
+ciclo de entrenamiento, el dataset, el modelo y la evaluación son genéricos y se
+guían por él. Un tercer detector solo requiere otra config.
 """
 
 from __future__ import annotations
@@ -16,34 +14,34 @@ from typing import Dict, FrozenSet, Optional, Tuple
 
 @dataclass(frozen=True)
 class DetectorConfig:
-    """Describes one COCO-style detection dataset and how to train on it.
+    """Describe un dataset de detección estilo COCO y cómo entrenar con él.
 
-    Args:
-        name: Short slug used in log output and as the default checkpoint
-            subfolder (e.g. ``"car_parts"``, ``"damage"``).
-        description: One-line human description, printed at train start.
-        data_root: Dataset root, relative to the project root.
-        splits: Maps a logical split name to
-            ``(images_subdir, annotations_relpath)``, both relative to
-            ``data_root``. The two datasets here disagree on both halves:
-            car-parts keeps the JSON inside the split folder, CarDD keeps all
-            three JSONs in a shared ``annotations/`` folder.
-        train_split / val_split / test_split: Which keys of ``splits`` to use.
-        exclude_category_ids: Category ids present in the JSON's ``categories``
-            list that are not real foreground classes and must not become
-            model classes (Roboflow exports a root/supercategory at id 0).
-        with_masks: If True the dataset yields instance masks and ``arch``
-            should be a Mask R-CNN variant.
-        arch: Key understood by :func:`src.detection_common.model.build_model`.
-        default_output: Default ``--output`` checkpoint folder.
-        default_epochs / default_batch_size / default_lr: CLI defaults, tuned
-            per dataset (CarDD is ~8x larger than the car-parts split).
-        class_map: Optional original-name -> final-name (or ``None`` =
-            discard) table applied to every split on load; see
+    Argumentos:
+        name: Nombre corto para los logs y la subcarpeta de checkpoints por
+            defecto (p. ej. ``"car_parts"``, ``"damage"``).
+        description: Descripción de una línea, impresa al iniciar.
+        data_root: Raíz del dataset, relativa al proyecto.
+        splits: Nombre lógico de split -> ``(images_subdir, annotations_relpath)``,
+            ambos relativos a ``data_root``. car-parts guarda el JSON dentro de
+            cada split; CarDD guarda los tres en ``annotations/``.
+        train_split / val_split / test_split: Claves de ``splits`` a usar.
+        exclude_category_ids: Ids en ``categories`` que no son clases reales
+            (Roboflow exporta una supercategoría con id 0).
+        with_masks: Si es True el dataset entrega máscaras y ``arch`` debe ser
+            una variante de Mask R-CNN.
+        arch: Clave de :func:`src.detection_common.model.build_model`.
+        default_output: Carpeta ``--output`` de checkpoints por defecto.
+        default_epochs / default_batch_size / default_lr: Valores por defecto
+            del CLI, ajustados por dataset (CarDD es ~8x mayor que car-parts).
+        class_map: Tabla opcional nombre original -> nombre final (o ``None`` =
+            descartar) aplicada a cada split; ver
             :func:`src.detection_common.coco_dataset.apply_class_map`.
-        default_select_by: Which COCO AP picks ``best_model.pth``: ``"bbox"``
-            or ``"segm"`` (mask AP; only for ``with_masks`` configs). Use
-            ``"segm"`` when the masks are what a downstream module consumes.
+        final_classes: Conjunto fijo opcional de clases finales para
+            ``class_map``; fija los ids aunque el dataset no etiquete alguna
+            (ver :func:`src.detection_common.coco_dataset.final_categories`).
+        default_select_by: AP COCO que elige ``best_model.pth``: ``"bbox"`` o
+            ``"segm"`` (AP de máscara; solo con ``with_masks``). Usa ``"segm"``
+            si un módulo posterior consume las máscaras.
     """
 
     name: str
@@ -62,13 +60,14 @@ class DetectorConfig:
     default_lr: float = 0.005
     default_select_by: str = "bbox"
     class_map: Optional[Dict[str, Optional[str]]] = None
+    final_classes: Optional[Tuple[str, ...]] = None
 
     def split_paths(self, split: str, data_root: str = None) -> Tuple[str, str]:
-        """Absolute-ish ``(images_dir, annotations_path)`` for one split.
+        """``(images_dir, annotations_path)`` de un split.
 
-        Args:
-            split: A key of ``self.splits``.
-            data_root: Overrides ``self.data_root`` (from ``--data-root``).
+        Argumentos:
+            split: Clave de ``self.splits``.
+            data_root: Reemplaza ``self.data_root`` (de ``--data-root``).
         """
         if split not in self.splits:
             raise KeyError(

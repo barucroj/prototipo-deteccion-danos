@@ -1,12 +1,11 @@
-"""CLI entrypoint: run the trained damage detector over images.
+"""Punto de entrada CLI: corre el detector de daños entrenado sobre imágenes.
 
-Usage:
+Uso:
     python -m src.m3_damage.detector.predict <checkpoint.pth> <input_dir>
         <output_dir> [-n N] [--score-threshold T]
 
-Writes annotated copies for visual inspection, same before/after demo pattern
-as ``src/m1_preprocessing/specular_removal.py``. All the logic lives in
-:mod:`src.detection_common.predict`; this file only supplies the dataset config.
+Escribe copias anotadas para revisión visual. La lógica vive en
+:mod:`src.detection_common.predict`; este archivo solo aporta la config del dataset.
 """
 
 from src.detection_common import predict

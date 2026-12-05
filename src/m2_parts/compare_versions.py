@@ -1,37 +1,36 @@
-"""Compare car_parts v1 (47 original classes, boxes) against v2 (final classes, masks).
+"""Compara car_parts v1 (47 clases originales, cajas) contra v2 (clases finales, máscaras).
 
-Usage:
+Uso:
     python -m src.m2_parts.compare_versions --v1 V1.pth --v2 V2.pth
         --split test --output DIR [--bootstrap 1000] [--seed 0] [--nms-iou 0.5]
 
-Two experiments, on the same images of one split:
+Dos experimentos, sobre las mismas imágenes de un split:
 
-- **A — effect of reducing classes.** v1 scored on its 47 original classes
-  (minus the ones the class map discards) against v1 with its predictions
-  mapped through :data:`~src.m2_parts.class_map.CLASS_MAP` and
-  scored on the final classes. Predictions that land in the same final class
-  (e.g. ``left_front_door`` + ``right_front_door``) go through NMS within that
-  class so one object is not counted twice.
-- **B — effect of masks + augmentation (+ whatever else changed in v2).** v1
-  mapped against v2, same images, same final classes. v2's mask AP is reported
-  too (v1 has no masks, so there is no mask difference).
+- **A: efecto de reducir clases.** v1 evaluado en sus 47 clases originales
+  (menos las que descarta el mapa) contra v1 con sus predicciones mapeadas por
+  :data:`~src.m2_parts.class_map.CLASS_MAP` y evaluado en las clases finales. Las
+  predicciones que caen en la misma clase final (p. ej. ``left_front_door`` +
+  ``right_front_door``) pasan por NMS para no contar un objeto dos veces.
+- **B: efecto de máscaras y aumentación (y lo demás que cambió en v2).** v1
+  mapeado contra v2, mismas imágenes y clases. También se reporta el AP de
+  máscara de v2 (v1 no tiene máscaras, así que no hay diferencia de máscara).
 
-Metrics: COCO AP@0.5:0.95 and AP50 averaged over the experiment's classes only
-(``params.catIds`` restricted), AP per class with the split's instance count,
-and a paired bootstrap by image (same resampled images for every model) of
-each model's AP and of the differences, with 95% percentile intervals. Classes
-with fewer than 10 instances in the split are flagged unreliable.
+Métricas: AP@0.5:0.95 y AP50 de COCO promediados solo sobre las clases del
+experimento (``params.catIds`` restringido), AP por clase con su número de
+instancias y un bootstrap pareado por imagen del AP de cada modelo y de las
+diferencias, con intervalos percentil al 95 %. Las clases con menos de 10
+instancias se marcan como poco fiables.
 
-Why a custom accumulate: ``COCOeval.evaluate`` deduplicates ``imgIds``, so a
-bootstrap sample (images drawn with replacement) cannot be scored by handing
-it to pycocotools. :func:`per_image_eval` runs pycocotools' per-image matching
-once; :func:`accumulate` re-implements ``COCOeval.accumulate`` (area "all",
-maxDets 100) with per-image weights. With all weights 1 it reproduces
-pycocotools exactly (checked in the tests).
+Por qué un accumulate propio: ``COCOeval.evaluate`` quita duplicados de
+``imgIds``, así una muestra bootstrap (con reemplazo) no se puede evaluar con
+pycocotools. :func:`per_image_eval` corre una vez el emparejamiento por imagen de
+pycocotools; :func:`accumulate` reimplementa ``COCOeval.accumulate`` (área "all",
+maxDets 100) con pesos por imagen. Con pesos 1 reproduce pycocotools exactamente
+(se verifica en las pruebas).
 
-Rule: the best checkpoint of each version is chosen on ``valid``; the final
-verdict is computed on ``test``. Running this on ``valid`` prints a warning
-and records it in the report.
+Regla: el mejor checkpoint de cada versión se elige en ``valid``; el veredicto
+final se calcula en ``test``. Correrlo en ``valid`` imprime un aviso y lo
+registra en el reporte.
 """
 
 from __future__ import annotations
@@ -62,13 +61,13 @@ VAL_WARNING = ("WARNING: 'valid' is the split for choosing each version's best c
                "The final v1-vs-v2 verdict must be computed on 'test'.")
 
 
-# --------------------------------------------------------------------------- evaluation
+# --------------------------------------------------------------------------- evaluación
 @dataclass
 class PerImageEval:
-    """pycocotools per-image matching results for one model, area 'all'."""
+    """Resultados del emparejamiento por imagen de pycocotools para un modelo, área 'all'."""
     cat_ids: List[int]
     img_ids: List[int]
-    evals: List[List[Optional[dict]]]  # [category][image] -> COCOeval evalImg or None
+    evals: List[List[Optional[dict]]]  # [categoría][imagen] -> evalImg de COCOeval o None
     iou_thrs: np.ndarray
     rec_thrs: np.ndarray
     max_det: int
@@ -85,14 +84,14 @@ def _empty_results(coco_gt):
 
 
 def per_image_eval(gt, detections, iou_type: str, cat_ids, img_ids) -> PerImageEval:
-    """Run pycocotools' per-image evaluation once (no accumulate).
+    """Corre una vez la evaluación por imagen de pycocotools (sin accumulate).
 
-    Args:
-        gt: COCO ground truth, as a dict or JSON path.
-        detections: COCO-format results (``image_id``, ``category_id``,
-            ``bbox`` xywh, ``score`` and, for ``segm``, ``segmentation``).
-        cat_ids: Categories to score; AP is averaged over these only.
-        img_ids: Images to score, in the order the bootstrap will index them.
+    Argumentos:
+        gt: Referencia COCO, como dict o ruta JSON.
+        detections: Resultados en formato COCO (``image_id``, ``category_id``,
+            ``bbox`` xywh, ``score`` y, para ``segm``, ``segmentation``).
+        cat_ids: Categorías a evaluar; el AP se promedia solo sobre ellas.
+        img_ids: Imágenes a evaluar, en el orden con que las indexará el bootstrap.
     """
     from pycocotools.cocoeval import COCOeval
 
@@ -105,7 +104,7 @@ def per_image_eval(gt, detections, iou_type: str, cat_ids, img_ids) -> PerImageE
         ev.params.imgIds = list(img_ids)
         ev.evaluate()
 
-    img_ids = list(ev.params.imgIds)  # pycocotools sorts and deduplicates
+    img_ids = list(ev.params.imgIds)  # pycocotools ordena y quita duplicados
     n_img, n_area = len(img_ids), len(ev.params.areaRng)
     evals = [[ev.evalImgs[k * n_area * n_img + i] for i in range(n_img)]
              for k in range(len(ev.params.catIds))]
@@ -114,15 +113,15 @@ def per_image_eval(gt, detections, iou_type: str, cat_ids, img_ids) -> PerImageE
 
 
 def accumulate(pe: PerImageEval, weights=None) -> dict:
-    """AP@0.5:0.95, AP50 and per-class AP, with image ``i`` counted ``weights[i]`` times.
+    """AP@0.5:0.95, AP50 y AP por clase, contando la imagen ``i`` ``weights[i]`` veces.
 
-    Mirrors ``COCOeval.accumulate`` + ``summarize`` for area "all" and
-    maxDets 100. A class with no (non-ignored) ground truth in the weighted
-    sample is left out of the mean, as pycocotools does.
+    Replica ``COCOeval.accumulate`` + ``summarize`` para área "all" y maxDets
+    100. Una clase sin referencia (no ignorada) en la muestra ponderada queda
+    fuera de la media, como en pycocotools.
 
-    Returns:
-        ``{"AP", "AP50", "per_class": {cat_id: {"AP", "AP50"}}}``; AP/AP50 are
-        ``nan`` when no class has ground truth.
+    Devuelve:
+        ``{"AP", "AP50", "per_class": {cat_id: {"AP", "AP50"}}}``; AP/AP50 son
+        ``nan`` si ninguna clase tiene referencia.
     """
     n_img = len(pe.img_ids)
     w = np.ones(n_img, dtype=int) if weights is None else np.asarray(weights, dtype=int)
@@ -150,7 +149,7 @@ def accumulate(pe: PerImageEval, weights=None) -> dict:
             fp_sum = np.cumsum(fps, axis=1).astype(float)
             recall = tp_sum / npig
             prec = tp_sum / (fp_sum + tp_sum + np.spacing(1))
-            prec = np.maximum.accumulate(prec[:, ::-1], axis=1)[:, ::-1]  # envelope
+            prec = np.maximum.accumulate(prec[:, ::-1], axis=1)[:, ::-1]  # envolvente
             n_d = prec.shape[1]
             for t in range(n_t):
                 idx = np.searchsorted(recall[t], pe.rec_thrs, side="left")
@@ -166,7 +165,7 @@ def accumulate(pe: PerImageEval, weights=None) -> dict:
 
 
 def paired_bootstrap(evals: Dict[str, PerImageEval], n: int, seed: int) -> Dict[str, dict]:
-    """``n`` image resamples, identical for every model, of AP and AP50 per model."""
+    """``n`` remuestreos de imágenes, idénticos para cada modelo, del AP y AP50 de cada modelo."""
     img_ids = next(iter(evals.values())).img_ids
     for name, pe in evals.items():
         if pe.img_ids != img_ids:
@@ -191,19 +190,19 @@ def interval(samples) -> dict:
     return {"low": float(low), "high": float(high)}
 
 
-# ------------------------------------------------------------------------ class mapping
+# ------------------------------------------------------------------------ mapeo de clases
 def to_final_detections(detections, categories: Dict[int, str], class_map, source_is_final: bool,
                         nms_iou: float = 0.5) -> list:
-    """Re-label detections into the final classes of ``class_map``.
+    """Reetiqueta detecciones a las clases finales de ``class_map``.
 
-    Args:
-        categories: The model's id -> name table (from its checkpoint).
-        source_is_final: True when the model already predicts final classes
-            (trained with this class map); then labels are only translated by
-            name. False for a model on the original classes: names go through
-            the map, discarded classes are dropped, and NMS at ``nms_iou``
-            runs within each final class per image so merged classes (e.g.
-            left and right door) do not double-count one object.
+    Argumentos:
+        categories: Tabla id -> nombre del modelo (de su checkpoint).
+        source_is_final: True si el modelo ya predice clases finales (entrenado
+            con este mapa); entonces solo se traducen las etiquetas por nombre.
+            False para un modelo de clases originales: los nombres pasan por el
+            mapa, se quitan las clases descartadas y se aplica NMS a ``nms_iou``
+            dentro de cada clase final por imagen, para que las clases fusionadas
+            (p. ej. puerta izquierda y derecha) no cuenten doble un objeto.
     """
     final_id = {name: i for i, name in final_categories(class_map).items()}
     out = []
@@ -235,7 +234,7 @@ def to_final_detections(detections, categories: Dict[int, str], class_map, sourc
 
 
 def instance_counts(gt: dict, img_ids, cat_ids) -> Dict[int, int]:
-    """Non-crowd ground-truth instances per category over ``img_ids``."""
+    """Instancias de referencia no crowd por categoría sobre ``img_ids``."""
     imgs, cats = set(img_ids), set(cat_ids)
     counts = {c: 0 for c in cat_ids}
     for a in gt["annotations"]:
@@ -244,7 +243,7 @@ def instance_counts(gt: dict, img_ids, cat_ids) -> Dict[int, int]:
     return counts
 
 
-# ------------------------------------------------------------------------------ report
+# ------------------------------------------------------------------------------ reporte
 def _summary(point, boot) -> dict:
     return {"AP": point["AP"], "AP50": point["AP50"],
             "AP_ci95": interval(boot["AP"]), "AP50_ci95": interval(boot["AP50"])}
@@ -258,12 +257,12 @@ def _difference(point_a, point_b, boot_a, boot_b) -> dict:
 
 def build_report(evals: Dict[str, PerImageEval], gts: Dict[str, dict], names: Dict[str, Dict[int, str]],
                  split: str, n_boot: int, seed: int, meta: Optional[dict] = None) -> dict:
-    """Assemble both experiments from per-image evaluations.
+    """Arma ambos experimentos a partir de evaluaciones por imagen.
 
-    Args:
-        evals: ``v1_original``, ``v1_mapped``, ``v2`` (box) and optionally
-            ``v2_mask``, all on the same images.
-        gts: ``{"original": gt dict, "final": gt dict}`` for instance counts.
+    Argumentos:
+        evals: ``v1_original``, ``v1_mapped``, ``v2`` (caja) y opcionalmente
+            ``v2_mask``, todas sobre las mismas imágenes.
+        gts: ``{"original": dict gt, "final": dict gt}`` para contar instancias.
         names: ``{"original": {id: name}, "final": {id: name}}``.
     """
     point = {name: accumulate(pe) for name, pe in evals.items()}
