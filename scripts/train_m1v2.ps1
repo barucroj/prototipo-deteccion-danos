@@ -54,6 +54,20 @@ if (-not $gpu) { throw "PyTorch no ve la GPU (torch.cuda.is_available() = False)
 Write-Host "GPU: $gpu" -ForegroundColor Cyan
 $NvidiaSmi = (Get-Command nvidia-smi -ErrorAction SilentlyContinue).Source
 
+# --- Energia -------------------------------------------------------------------------------------
+# Un entrenamiento dura horas: sin cargador la bateria no alcanza, y la suspension lo corta.
+$battery = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($battery -and $battery.BatteryStatus -ne 2) {
+    Write-Warning "La laptop esta usando la bateria ($($battery.EstimatedChargeRemaining) %). Conecta el cargador antes de entrenar."
+}
+# Pide a Windows que no se suspenda mientras este proceso viva (ES_CONTINUOUS | ES_SYSTEM_REQUIRED).
+# La pantalla si puede apagarse. No evita que se suspenda al cerrar la tapa ni la que pide otro programa.
+Add-Type -Namespace Win32 -Name Power -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);
+'@
+$ES_CONTINUOUS = [uint32]"0x80000000"
+$ES_SYSTEM_REQUIRED = [uint32]"0x00000001"
+
 # --- Que entrenar --------------------------------------------------------------------------------
 $jobs = @()
 if ($Model -in @("partes", "ambos")) {
@@ -87,6 +101,9 @@ $dirty = git status --porcelain --untracked-files=no
 if ($dirty) { Write-Warning "Hay cambios sin commitear; run_info.json registrara dirty=true." }
 
 # --- Entrenar ------------------------------------------------------------------------------------
+[void][Win32.Power]::SetThreadExecutionState($ES_CONTINUOUS -bor $ES_SYSTEM_REQUIRED)
+Write-Host "Suspension automatica de Windows bloqueada mientras entrena." -ForegroundColor Cyan
+try {
 foreach ($job in $jobs) {
     $output = $job.Output
     New-Item -ItemType Directory -Force $output | Out-Null
@@ -157,5 +174,8 @@ foreach ($job in $jobs) {
         }
     }
     if ($code -ne 0) { throw "El entrenamiento de $($job.Name) termino con codigo $code." }
+}
+} finally {
+    [void][Win32.Power]::SetThreadExecutionState($ES_CONTINUOUS)
 }
 Write-Host "`nListo." -ForegroundColor Green
