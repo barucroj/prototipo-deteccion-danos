@@ -1,15 +1,12 @@
-"""Standard COCO evaluation via ``pycocotools``.
+"""Evaluación COCO estándar con ``pycocotools``.
 
-This is the metric to quote in the thesis: it is the same AP definition used
-by the COCO benchmark and by every paper that reports on CarDD, so numbers
-produced here are comparable to published ones. The from-scratch mAP@0.5 in
-:mod:`src.detection_common.engine` remains as a fallback for environments
-without ``pycocotools`` — its numbers are NOT comparable to these (different
-matching rules, ``maxDets``, and area ranges).
+Es la métrica que se cita en la tesis: la misma definición de AP del benchmark
+COCO y de los artículos sobre CarDD, así que es comparable con lo publicado. El
+mAP@0.5 propio de :mod:`src.detection_common.engine` queda como respaldo sin
+``pycocotools``; sus cifras NO son comparables con estas.
 
-Supports both ``bbox`` and ``segm`` IoU types; the damage detector is scored
-on both, since mask AP is the honest measure of how well a thin diagonal
-scratch is localized.
+Admite IoU ``bbox`` y ``segm``. El detector de daños se evalúa con ambos: el AP
+de máscara mide mejor qué tan bien se ubica un rayón delgado y diagonal.
 """
 
 from __future__ import annotations
@@ -31,7 +28,7 @@ try:
 except ImportError:  # pragma: no cover
     PYCOCOTOOLS_AVAILABLE = False
 
-#: Index of each summary statistic in ``COCOeval.stats``.
+#: Índice de cada estadística resumen en ``COCOeval.stats``.
 STAT_NAMES = (
     "AP", "AP50", "AP75", "AP_small", "AP_medium", "AP_large",
     "AR_1", "AR_10", "AR_100", "AR_small", "AR_medium", "AR_large",
@@ -39,15 +36,14 @@ STAT_NAMES = (
 
 
 def load_coco_gt(gt):
-    """A ``COCO`` ground-truth object from a JSON path or an in-memory COCO dict.
+    """Objeto ``COCO`` de verdad de referencia desde una ruta JSON o un dict COCO en memoria.
 
-    Pass the dataset's ``coco_gt`` dict when a class map rewrote the
-    categories: the file on disk still has the original ids.
+    Pasa el dict ``coco_gt`` del dataset cuando un mapa de clases reescribió las
+    categorías: el archivo en disco conserva los ids originales.
 
-    A dict is deep-copied: ``COCOeval`` with ``iouType="segm"`` rewrites each
-    ground-truth ``segmentation`` in place (polygons -> RLE), and the dataset
-    shares those annotation dicts, so without the copy the next epoch's
-    ``__getitem__`` would hit RLE and raise.
+    El dict se copia a fondo: ``COCOeval`` con ``iouType="segm"`` reescribe cada
+    ``segmentation`` (polígonos -> RLE) y el dataset comparte esos dicts; sin la
+    copia, el ``__getitem__`` de la siguiente época encontraría RLE y fallaría.
     """
     with contextlib.redirect_stdout(_io.StringIO()):
         if isinstance(gt, dict):
@@ -60,7 +56,7 @@ def load_coco_gt(gt):
 
 
 def _encode_mask(mask: np.ndarray) -> dict:
-    """RLE-encode a binary HxW mask for COCOeval's ``segm`` IoU type."""
+    """Codifica en RLE una máscara binaria HxW para el IoU ``segm`` de COCOeval."""
     rle = mask_utils.encode(np.asfortranarray(mask.astype(np.uint8)))
     rle["counts"] = rle["counts"].decode("utf-8")
     return rle
@@ -69,14 +65,13 @@ def _encode_mask(mask: np.ndarray) -> dict:
 @torch.no_grad()
 def collect_detections(model, data_loader, device, with_masks: bool = False,
                        score_threshold: float = 0.0, on_batch=None):
-    """Run the model over a loader and return COCO-format detection dicts.
+    """Corre el modelo sobre un loader y devuelve las detecciones en formato COCO.
 
-    Args:
-        score_threshold: Detections below this score are dropped. Keep at 0
-            for evaluation — AP integrates over the whole precision/recall
-            curve, so filtering low-score detections only removes recall the
-            metric would have credited.
-        on_batch: Optional ``on_batch(batch_index)`` progress callback.
+    Argumentos:
+        score_threshold: Se descartan las detecciones con menor score. Déjalo en
+            0 para evaluar: el AP integra toda la curva precisión/recall y filtrar
+            solo quita recall.
+        on_batch: Callback opcional de progreso ``on_batch(batch_index)``.
     """
     model.eval()
     detections = []
@@ -114,18 +109,18 @@ def collect_detections(model, data_loader, device, with_masks: bool = False,
 
 
 def category_stats(coco_eval) -> dict:
-    """Per-category AP, AP50, AP75, AR@100 and GT instances of an accumulated ``COCOeval``.
+    """AP, AP50, AP75, AR@100 e instancias de referencia por categoría de un ``COCOeval`` acumulado.
 
-    Same definitions as the summary (all areas; ``maxDets`` 100). A category
-    without ground truth in the evaluated images gets ``None`` for every
-    metric, so it stays in the record instead of vanishing.
+    Mismas definiciones que el resumen (todas las áreas; ``maxDets`` 100). Una
+    categoría sin referencia en las imágenes evaluadas recibe ``None`` en todo,
+    así sigue en el registro.
 
-    Returns:
+    Devuelve:
         ``{category_name: {"AP", "AP50", "AP75", "AR_100", "instances"}}``.
     """
     params = coco_eval.params
-    precision = coco_eval.eval["precision"]  # (iou, recall, category, area, max_dets)
-    recall = coco_eval.eval["recall"]        # (iou, category, area, max_dets)
+    precision = coco_eval.eval["precision"]  # (iou, recall, categoría, área, max_dets)
+    recall = coco_eval.eval["recall"]        # (iou, categoría, área, max_dets)
     iou = np.asarray(params.iouThrs)
     img_ids = set(params.imgIds)
     out = {}
@@ -152,25 +147,25 @@ def category_stats(coco_eval) -> dict:
 def evaluate_coco(model, data_loader, device, ann_json_path: str,
                   image_ids=None, with_masks: bool = False, verbose: bool = True,
                   on_batch=None, per_class: dict = None):
-    """Standard COCO AP for one split.
+    """AP COCO estándar de un split.
 
-    Args:
-        ann_json_path: Ground truth: the split's COCO JSON path, or the
-            dataset's ``coco_gt`` dict (required when a class map is applied).
-        image_ids: Restrict scoring to these source COCO image ids — required
-            when the dataset dropped images (``skip_empty``) or was capped,
-            otherwise the missing images count as pure false negatives.
-        with_masks: Also compute ``segm`` AP.
-        on_batch: Optional per-batch progress callback, see
+    Argumentos:
+        ann_json_path: Verdad de referencia: ruta al JSON COCO del split o el dict
+            ``coco_gt`` del dataset (obligatorio con mapa de clases).
+        image_ids: Limita la evaluación a estos ids de imagen COCO. Necesario si
+            el dataset descartó imágenes (``skip_empty``) o se recortó; si no, las
+            faltantes cuentan como falsos negativos.
+        with_masks: Calcula también el AP ``segm``.
+        on_batch: Callback opcional de progreso por lote; ver
             :func:`collect_detections`.
-        per_class: Optional dict filled with ``{iou_type:``
-            :func:`category_stats` ``}`` from the same evaluation (no
-            extra inference).
+        per_class: Dict opcional que se llena con ``{iou_type:``
+            :func:`category_stats` ``}`` de la misma evaluación (sin inferir
+            de nuevo).
 
-    Returns:
-        ``{iou_type: {stat_name: value}}``, e.g.
-        ``{"bbox": {"AP": 0.41, "AP50": 0.63, ...}}``. Empty dict if the model
-        produced no detections at all.
+    Devuelve:
+        ``{iou_type: {stat_name: value}}``, p. ej.
+        ``{"bbox": {"AP": 0.41, "AP50": 0.63, ...}}``. Dict vacío si el modelo
+        no produjo detecciones.
     """
     if not PYCOCOTOOLS_AVAILABLE:  # pragma: no cover
         raise ImportError("pycocotools is not installed; use engine.evaluate() instead")
@@ -213,11 +208,11 @@ def evaluate_coco(model, data_loader, device, ann_json_path: str,
 
 def per_category_ap(model, data_loader, device, ann_json_path: str, categories,
                     image_ids=None, iou_type: str = "bbox"):
-    """AP@0.5:0.95 per category, for spotting which classes the model fails on.
+    """AP@0.5:0.95 por categoría, para ver en qué clases falla el modelo.
 
-    Returns:
-        ``{category_name: ap}``; a category with no ground truth in this split
-        yields ``nan`` and is omitted.
+    Devuelve:
+        ``{category_name: ap}``; una categoría sin referencia en el split da
+        ``nan`` y se omite.
     """
     detections = collect_detections(model, data_loader, device,
                                     with_masks=(iou_type == "segm"))
@@ -233,7 +228,7 @@ def per_category_ap(model, data_loader, device, ann_json_path: str, categories,
         coco_eval.evaluate()
         coco_eval.accumulate()
 
-    # precision has shape (iou_thresholds, recall, category, area, max_dets)
+    # precision tiene forma (umbrales_iou, recall, categoría, área, max_dets)
     precision = coco_eval.eval["precision"]
     out = {}
     for index, category_id in enumerate(coco_eval.params.catIds):

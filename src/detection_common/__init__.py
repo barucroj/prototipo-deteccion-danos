@@ -1,13 +1,13 @@
-"""Shared detection pipeline for the damage-detection prototype.
+"""Pipeline de detección compartido del prototipo.
 
-Two detectors share this package:
+Dos detectores comparten este paquete:
 
-- :mod:`src.m2_parts` — car parts (Roboflow dataset). Localizes *what part of
-  the car* a region is.
-- :mod:`src.m3_damage.detector` — 6 damage types (CarDD), Mask R-CNN, boxes +
-  masks. Localizes *what damage* is present.
+- :mod:`src.m2_parts`: partes del auto (dataset de Roboflow). Indica *qué parte
+  del auto* es una región.
+- :mod:`src.m3_damage.detector`: 6 tipos de daño (CarDD), Mask R-CNN, cajas y
+  máscaras. Indica *qué daño* hay.
 
-Everything dataset-agnostic (dataset wrapper, model builder, train/eval loops,
-CLI, drawing) lives here; each detector package is just a
-:class:`~src.detection_common.config.DetectorConfig` plus thin CLI wrappers.
+Todo lo independiente del dataset (dataset, construcción del modelo, ciclos de
+entrenamiento y evaluación, CLI, dibujo) vive aquí; cada detector es solo un
+:class:`~src.detection_common.config.DetectorConfig` y envoltorios de CLI.
 """

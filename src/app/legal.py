@@ -1,20 +1,20 @@
-"""Legal footer of the web interface: legal framework, terms and conditions and privacy notice.
+"""Pie legal de la interfaz web: marco legal, términos y condiciones y aviso de privacidad.
 
-Shown by :func:`legal_footer` at the end of every page, not as a page of its own.
+Lo muestra :func:`legal_footer` al final de cada página, no como página aparte.
 
-The texts follow the legal feasibility section of the thesis (4.4.3). They describe the
-prototype as it works today: an academic tool that runs locally, keeps the photos only in a
-temporary folder during the analysis and sends nothing to third parties. A rental company
-that adopts it must replace the bracketed fields with its own data and review the texts
-with its legal advisor.
+Los textos siguen la sección de factibilidad legal de la tesis (4.4.3). Describen el
+prototipo tal como funciona hoy: una herramienta académica local que guarda las fotos
+solo en una carpeta temporal durante el análisis y no envía nada a terceros. Una
+arrendadora que lo adopte debe reemplazar los campos entre corchetes con sus datos y
+revisar los textos con su asesor legal.
 """
 
 import streamlit as st
 
-#: Date shown as the last update of the three texts.
+#: Fecha que se muestra como última actualización de los tres textos.
 UPDATED = "3 de diciembre de 2026"
 
-#: (title, markdown) of each part of the legal framework.
+#: (título, markdown) de cada parte del marco legal.
 FRAMEWORK = [
     ("Protección de datos personales",
      "Las fotografías de un vehículo pueden mostrar su placa o a personas reconocibles, que son datos "
@@ -37,7 +37,7 @@ FRAMEWORK = [
      "- **U²-Net y Streamlit:** licencia Apache 2.0."),
 ]
 
-#: (title, text) of each clause of the terms and conditions.
+#: (título, texto) de cada cláusula de los términos y condiciones.
 TERMS = [
     ("1. Objeto",
      "Este prototipo compara dos fotografías del mismo vehículo, una al entregarlo (A) y otra al "
@@ -65,7 +65,7 @@ TERMS = [
      "Estos términos pueden modificarse. La versión vigente es la que se muestra en esta página."),
 ]
 
-#: (title, text) of each section of the privacy notice.
+#: (título, texto) de cada sección del aviso de privacidad.
 PRIVACY = [
     ("Responsable",
      "**[Nombre de la arrendadora]**, con domicilio en **[domicilio]**, es responsable del tratamiento "
@@ -99,7 +99,7 @@ def _sections(items) -> None:
         st.markdown(text)
 
 
-#: The footer closes the page in the normal flow (it never covers content). Each text opens in a popover.
+#: El pie cierra la página en el flujo normal (nunca tapa contenido). Cada texto abre en un popover.
 CSS = """
 <style>
 .st-key-legal_footer { margin-top: 3.5rem; padding: 1.1rem 0 0.4rem 0; border-top: 1px solid #E3E3DF; gap: 0.15rem; }
@@ -115,7 +115,7 @@ CSS = """
 
 
 def legal_footer() -> None:
-    """Footer of every page, after its content: the three legal texts, each in a popover."""
+    """Pie de cada página, tras su contenido: los tres textos legales, cada uno en un popover."""
     st.markdown(CSS, unsafe_allow_html=True)
     with st.container(key="legal_footer"):
         cols = st.columns(3, gap="small")

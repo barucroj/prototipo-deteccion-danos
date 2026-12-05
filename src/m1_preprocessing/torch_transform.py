@@ -1,19 +1,17 @@
-"""M1 as a dataset transform, for training and evaluating detectors with it.
+"""M1 como transformación de dataset, para entrenar y evaluar detectores con él.
 
-:mod:`src.m1_preprocessing.pipeline` works on 8-bit BGR arrays; the detection
-datasets yield RGB float tensors. :class:`PreprocessTransform` bridges the
-two so the same M1 variant can be applied
+:mod:`src.m1_preprocessing.pipeline` trabaja con arreglos BGR de 8 bits; los
+datasets de detección entregan tensores RGB float. :class:`PreprocessTransform`
+une ambos para aplicar la misma variante de M1
 
-* at evaluation time (:mod:`src.m1_preprocessing.ap_experiment`), and
-* at training time (``--preprocess`` of the shared trainer), to both the
-  training and the validation split.
+* al evaluar (:mod:`src.m1_preprocessing.ap_experiment`), y
+* al entrenar (``--preprocess`` del entrenador), en entrenamiento y validación.
 
-The ``m1_v2`` variants (:data:`~src.m1_preprocessing.pipeline.TRAINING_CONFIG`)
-include the Full HD resize, a geometric step: boxes, masks and areas of the
-target are moved with the same affine matrix. They use the "full" framing, so
-nothing is cut and every annotation survives. No vehicle mask nor background
-removal at training time: many dataset photos are close-ups where no whole car
-is visible.
+Las variantes ``m1_v2`` (:data:`~src.m1_preprocessing.pipeline.TRAINING_CONFIG`)
+incluyen el redimensionado Full HD, un paso geométrico: cajas, máscaras y áreas
+del target se mueven con la misma matriz afín. Usan el encuadre "full", así no se
+corta nada. Al entrenar no hay máscara ni quitado de fondo: muchas fotos del
+dataset son acercamientos sin un auto completo.
 """
 
 from __future__ import annotations
@@ -31,7 +29,7 @@ from src.m1_preprocessing.pipeline import TRAINING_CONFIG, PreprocessConfig, run
 
 BASELINE = "raw"
 
-#: Variant name -> M1 configuration (``None`` = images untouched).
+#: Nombre de variante -> configuración de M1 (``None`` = imágenes sin tocar).
 VARIANTS: Dict[str, Optional[PreprocessConfig]] = {
     BASELINE: None,
     "clahe": PreprocessConfig(clahe=True),
@@ -40,17 +38,16 @@ VARIANTS: Dict[str, Optional[PreprocessConfig]] = {
 
 
 class PreprocessTransform:
-    """Dataset transform that applies an M1 variant to the image tensor.
+    """Transformación de dataset que aplica una variante de M1 al tensor de imagen.
 
-    The dataset yields RGB float tensors in [0, 1]; M1 works on 8-bit BGR.
-    The round trip through uint8 is exact for images loaded from 8-bit files.
-    Photometric steps leave the target untouched; with ``full_hd`` its boxes,
-    masks and areas are transformed too. Per-image processing time is kept in
-    ``seconds``.
+    El dataset entrega tensores RGB float en [0, 1]; M1 trabaja con BGR de 8 bits.
+    La ida y vuelta por uint8 es exacta para imágenes de archivos de 8 bits. Los
+    pasos fotométricos no tocan el target; con ``full_hd`` también se transforman
+    sus cajas, máscaras y áreas. El tiempo por imagen se guarda en ``seconds``.
 
-    Args:
-        config: The M1 steps to run.
-        name: Variant name, only used by ``repr`` (it ends up in the logs).
+    Argumentos:
+        config: Los pasos de M1 a correr.
+        name: Nombre de la variante; solo lo usa ``repr`` (termina en los logs).
     """
 
     def __init__(self, config: PreprocessConfig, name: Optional[str] = None):
@@ -76,7 +73,7 @@ class PreprocessTransform:
 
 
 def transform_target(target: dict, params: dict) -> dict:
-    """Move the boxes, masks and areas of a detection target with the Full HD affine of ``params``."""
+    """Mueve cajas, máscaras y áreas de un target de detección con la afín Full HD de ``params``."""
     target = dict(target)
     scale = float(params["escala"])
     if "boxes" in target and target["boxes"].numel():
@@ -96,7 +93,7 @@ def transform_target(target: dict, params: dict) -> dict:
 
 
 def build_preprocess_transform(variant: str) -> Optional[PreprocessTransform]:
-    """The transform for a variant name, or ``None`` for ``raw``."""
+    """La transformación de un nombre de variante, o ``None`` para ``raw``."""
     if variant not in VARIANTS:
         raise ValueError(f"unknown M1 variant {variant!r}; known: {sorted(VARIANTS)}")
     config = VARIANTS[variant]

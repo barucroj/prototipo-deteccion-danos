@@ -1,7 +1,7 @@
-"""Turn M3 and M4 reports into what the web interface shows. No Streamlit, no torch.
+"""Convierte los reportes de M3 y M4 en lo que muestra la interfaz web. Sin Streamlit ni torch.
 
-Kept apart from :mod:`src.app.streamlit_app` so the tables and counts are
-tested with plain dicts.
+Separado de :mod:`src.app.streamlit_app` para probar tablas y conteos con
+diccionarios simples.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import List, Optional, Tuple
 import cv2
 import numpy as np
 
-#: CarDD class name -> label shown to the user.
+#: Nombre de clase de CarDD -> etiqueta para el usuario.
 DAMAGE_LABELS = {
     "dent": "Golpe",
     "scratch": "Rayón",
@@ -21,7 +21,7 @@ DAMAGE_LABELS = {
     "lamp broken": "Faro roto",
     "tire flat": "Llanta ponchada",
 }
-#: M4 state -> label shown to the user.
+#: Estado de M4 -> etiqueta para el usuario.
 STATE_LABELS = {"nuevo": "Nuevo", "preexistente": "Preexistente", "no_visible": "No visible"}
 UNASSIGNED = "Sin parte asignada"
 
@@ -31,7 +31,7 @@ def damage_label(tipo: str) -> str:
 
 
 def damage_rows(report: dict) -> List[dict]:
-    """One row per damage of an M3 report, for a table."""
+    """Una fila por daño de un reporte M3, para una tabla."""
     rows = []
     for dano in report["danos"]:
         rows.append({
@@ -47,13 +47,13 @@ def damage_rows(report: dict) -> List[dict]:
 
 
 def part_rows(report: dict) -> List[dict]:
-    """One row per part instance of an M3 report."""
+    """Una fila por instancia de parte de un reporte M3."""
     return [{"ID": p["id"], "Parte": p["clase_parte"], "Confianza": round(p["confianza"], 2),
              "Área (px)": p["area_px"]} for p in report["partes"]]
 
 
 def comparison_rows(report: dict) -> List[dict]:
-    """One row per damage of an M4 report, the new ones first."""
+    """Una fila por daño de un reporte M4, los nuevos primero."""
     order = list(STATE_LABELS)
     rows = []
     for dano in sorted(report["danos"], key=lambda d: order.index(d["estado"])):
@@ -72,11 +72,11 @@ def comparison_rows(report: dict) -> List[dict]:
 
 
 def uploads_key(upload_a, upload_b) -> Optional[Tuple[str, str]]:
-    """Identity of the uploaded pair; ``None`` unless both photos are loaded.
+    """Identidad del par subido; ``None`` salvo que ambas fotos estén cargadas.
 
-    A stored result belongs to the uploads it was computed from: when this key
-    changes (a photo replaced, removed or rejected by the uploader) the result
-    must not be shown any more, or it would pass for the result of the new photos.
+    Un resultado guardado pertenece a las fotos con que se calculó. Si esta clave
+    cambia (foto reemplazada, quitada o rechazada) el resultado ya no se muestra;
+    si no, pasaría por el resultado de las fotos nuevas.
     """
     if upload_a is None or upload_b is None:
         return None
@@ -84,11 +84,11 @@ def uploads_key(upload_a, upload_b) -> Optional[Tuple[str, str]]:
 
 
 def thumbnail(data: bytes, max_side: int = 360) -> Optional[Tuple[np.ndarray, Tuple[int, int]]]:
-    """Small upright RGB preview of an uploaded photo and its upright ``(width, height)``.
+    """Vista previa RGB pequeña y derecha de una foto subida, y su ``(ancho, alto)`` derecho.
 
-    Shown under each uploader so the user sees which photo was loaded before
-    analyzing. ``None`` when the bytes are not a readable image (the analysis
-    reports that case with its own message).
+    Se muestra bajo cada cargador para que el usuario vea qué foto subió antes de
+    analizar. ``None`` si los bytes no son una imagen legible (el análisis
+    reporta ese caso con su propio mensaje).
     """
     from io import BytesIO
 
@@ -105,12 +105,12 @@ def thumbnail(data: bytes, max_side: int = 360) -> Optional[Tuple[np.ndarray, Tu
 
 
 def orientation_label(width: int, height: int) -> str:
-    """How the orientation of a ``width``x``height`` photo is shown to the user."""
+    """Cómo se muestra al usuario la orientación de una foto de ``width``x``height``."""
     return "vertical" if height > width else "horizontal" if width > height else "cuadrada"
 
 
 def to_display(image_bgr: np.ndarray, max_side: int = 1600) -> np.ndarray:
-    """RGB copy no larger than ``max_side``: a 12 MP photo is slow to send to the browser."""
+    """Copia RGB no mayor que ``max_side``: una foto de 12 MP tarda en enviarse al navegador."""
     height, width = image_bgr.shape[:2]
     scale = max_side / max(height, width)
     if scale < 1:
@@ -119,7 +119,7 @@ def to_display(image_bgr: np.ndarray, max_side: int = 1600) -> np.ndarray:
     return cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
 
 
-#: Names shown for the sections of the pair report (``PairResult.to_json``); other keys are humanized.
+#: Nombres de las secciones del reporte del par (``PairResult.to_json``); otras claves se humanizan.
 REPORT_SECTIONS = {
     "m4": "Comparación A ↔ B (M4)", "A": "Imagen A", "B": "Imagen B",
     "m1": "Preparación de la foto (M1)", "m3": "Partes y daños (M2 · M3)", "segundos": "Tiempos (s)",
@@ -127,12 +127,12 @@ REPORT_SECTIONS = {
 
 
 def report_label(key: str) -> str:
-    """How a key of the JSON report is shown: its section name, or the key with spaces."""
+    """Cómo se muestra una clave del reporte JSON: su nombre de sección o la clave con espacios."""
     return REPORT_SECTIONS.get(key) or key.replace("_", " ").capitalize()
 
 
 def report_value(value) -> str:
-    """One value of the JSON report as text: Sí/No, rounded numbers, lists inline, ``—`` for empty."""
+    """Un valor del reporte JSON como texto: Sí/No, números redondeados, listas en línea, ``—`` si está vacío."""
     if value is None or value == "" or value == []:
         return "—"
     if isinstance(value, bool):
@@ -147,17 +147,17 @@ def report_value(value) -> str:
 
 
 def is_table(value) -> bool:
-    """A list of records: shown as a table instead of a key-value list."""
+    """Una lista de registros: se muestra como tabla en vez de lista clave-valor."""
     return isinstance(value, list) and any(isinstance(v, dict) for v in value)
 
 
 def report_fields(data: dict) -> List[Tuple[str, str]]:
-    """The plain fields of a report object (no nested objects nor lists of records), as (label, text)."""
+    """Campos simples de un objeto del reporte (sin objetos anidados ni listas de registros), como (etiqueta, texto)."""
     return [(report_label(k), report_value(v)) for k, v in data.items()
             if not isinstance(v, dict) and not is_table(v)]
 
 
 def report_table(items: list) -> List[dict]:
-    """Rows of a list of records; every cell as text so mixed types never break the table."""
+    """Filas de una lista de registros; cada celda como texto para que los tipos mixtos no rompan la tabla."""
     return [{report_label(k): report_value(v) for k, v in item.items()} if isinstance(item, dict)
             else {"Valor": report_value(item)} for item in items]

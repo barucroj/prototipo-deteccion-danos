@@ -1,27 +1,27 @@
-"""Merge Roboflow Car-Parts and the Humans in the Loop part images into one COCO set.
+"""Fusiona Car-Parts de Roboflow y las imágenes de partes de Humans in the Loop en un solo COCO.
 
-Writes ``data/raw/parts_mix_coco/instances_{split}.json`` for
-:data:`src.m2_parts.config.MASK_10_CONFIG` (``v3_10c``) and
+Escribe ``data/raw/parts_mix_coco/instances_{split}.json`` para
+:data:`src.m2_parts.config.MASK_10_CONFIG` (``v3_10c``) y
 :data:`~src.m2_parts.config.MASK_MIX_CONFIG` (``v3_mix``):
 
-- ``train``          Roboflow train + HITL train
-- ``train_roboflow`` Roboflow train only
-- ``val``            Roboflow valid + HITL val
-- ``test``           Roboflow test + HITL test
+- ``train``          train de Roboflow + train de HITL
+- ``train_roboflow`` solo train de Roboflow
+- ``val``            valid de Roboflow + val de HITL
+- ``test``           test de Roboflow + test de HITL
 
-Categories keep the original names with the source as prefix
-(``roboflow/back_bumper``, ``hitl/Back-bumper``) and the ten final classes come
-from :data:`src.m2_parts.class_map_hitl.CLASS_MAP_MIX`; every file lists the
-categories of both sources so the map always matches. Roboflow's root
-category (id 0, never on an annotation) is dropped. ``file_name`` is relative
-to ``data/raw``; each image keeps ``source`` and ``source_id`` (its id in the
-original file). Image and annotation ids are renumbered from 1.
+Las categorías conservan el nombre original con la fuente como prefijo
+(``roboflow/back_bumper``, ``hitl/Back-bumper``) y las diez clases finales salen
+de :data:`src.m2_parts.class_map_hitl.CLASS_MAP_MIX`; cada archivo lista las
+categorías de ambas fuentes para que el mapa siempre coincida. Se quita la
+categoría raíz de Roboflow (id 0, sin anotaciones). ``file_name`` es relativo a
+``data/raw``; cada imagen guarda ``source`` y ``source_id`` (su id en el archivo
+original). Los ids de imagen y anotación se renumeran desde 1.
 
-The image order is shuffled with a fixed seed: the trainer's
-``--max-train-images N`` takes the **first** N images, so a short timing run
-gets a sample of both sources instead of only Roboflow.
+El orden de las imágenes se baraja con semilla fija: ``--max-train-images N``
+del entrenador toma las **primeras** N, así una corrida corta de prueba recibe
+una muestra de ambas fuentes y no solo de Roboflow.
 
-Usage:
+Uso:
     python -m src.m2_parts.mix_dataset [--output data/raw/parts_mix_coco] [--seed 0]
 """
 
@@ -42,7 +42,7 @@ from src.m2_parts.config import HITL_10_CONFIG, ROBOFLOW_10_CONFIG
 DATA_RAW = os.path.join("data", "raw")
 DEFAULT_OUTPUT = os.path.join(DATA_RAW, "parts_mix_coco")
 
-#: ``{mixed split: [(source, config, source split), ...]}``
+#: ``{split mixto: [(fuente, config, split de origen), ...]}``
 MIX_SPLITS = {
     "train": [("roboflow", ROBOFLOW_10_CONFIG, "train"), ("hitl", HITL_10_CONFIG, "train")],
     "train_roboflow": [("roboflow", ROBOFLOW_10_CONFIG, "train")],
@@ -50,19 +50,19 @@ MIX_SPLITS = {
     "test": [("roboflow", ROBOFLOW_10_CONFIG, "test"), ("hitl", HITL_10_CONFIG, "test")],
 }
 
-#: (source, coco dict, images dir relative to data/raw, excluded category ids)
+#: (fuente, dict coco, carpeta de imágenes relativa a data/raw, ids de categoría excluidos)
 Part = Tuple[str, dict, str, Iterable[int]]
 
 
 def merge_coco(parts: Sequence[Part], all_categories: Sequence[str], seed: Optional[int] = 0) -> dict:
-    """One COCO dict from several, with ``<source>/<name>`` categories.
+    """Un dict COCO a partir de varios, con categorías ``<source>/<name>``.
 
-    Args:
+    Argumentos:
         parts: ``(source, coco, images_dir, exclude_category_ids)``;
-            ``images_dir`` is prefixed to each ``file_name`` (with ``/``).
-        all_categories: Every prefixed category name, written to the file in
-            this order (ids 1..N), even those absent from ``parts``.
-        seed: Shuffles the image order (``None`` keeps it).
+            ``images_dir`` se antepone a cada ``file_name`` (con ``/``).
+        all_categories: Todos los nombres de categoría con prefijo, escritos en
+            este orden (ids 1..N), aunque falten en ``parts``.
+        seed: Baraja el orden de las imágenes (``None`` lo conserva).
     """
     cat_id = {name: i for i, name in enumerate(all_categories, start=1)}
     images, per_image = [], {}
@@ -104,7 +104,7 @@ def _relative_images_dir(cfg, split: str) -> str:
 
 
 def build_split(split: str, seed: Optional[int] = 0) -> dict:
-    """The mixed COCO dict of one split of :data:`MIX_SPLITS`, read from the source files."""
+    """El dict COCO mixto de un split de :data:`MIX_SPLITS`, leído de los archivos de origen."""
     parts = []
     for source, cfg, source_split in MIX_SPLITS[split]:
         _, ann_path = cfg.split_paths(source_split)
@@ -115,7 +115,7 @@ def build_split(split: str, seed: Optional[int] = 0) -> dict:
 
 
 def class_counts(coco: dict) -> Dict[str, dict]:
-    """Images per source and instances per source and final class (after the map)."""
+    """Imágenes por fuente e instancias por fuente y clase final (tras el mapa)."""
     mapped, _ = apply_class_map(coco, CLASS_MAP_MIX, final_classes=FINAL_CLASSES)
     names = {c["id"]: c["name"] for c in mapped["categories"]}
     source = {img["id"]: img["source"] for img in coco["images"]}

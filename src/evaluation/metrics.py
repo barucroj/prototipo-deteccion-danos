@@ -1,30 +1,29 @@
-"""End-to-end metrics of the A/B pipeline against a labeled batch.
+"""Métricas de punta a punta del pipeline A/B contra un lote etiquetado.
 
-For each image, the labeled damages are paired with the damages M3 detected by
-box IoU (Hungarian, gated by ``min_iou``, the type does not have to match).
-Each real damage then takes the state M4 gave to its detection:
+En cada imagen, los daños etiquetados se emparejan con los que detectó M3 por IoU
+de caja (húngaro, con umbral ``min_iou``; el tipo no tiene que coincidir). Cada
+daño real toma el estado que M4 dio a su detección:
 
-- ``nuevo`` / ``preexistente`` / ``no_visible``: what M4 said.
-- ``emparejado_mal``: a real preexisting damage that M4 called preexisting but
-  paired with a detection that is not the same damage.
-- ``sin_clasificar``: detected, but the pair failed the view check.
-- ``no_detectado``: M3 found nothing over it.
+- ``nuevo`` / ``preexistente`` / ``no_visible``: lo que dijo M4.
+- ``emparejado_mal``: un daño preexistente real que M4 llamó preexistente pero
+  emparejó con una detección que no es el mismo daño.
+- ``sin_clasificar``: detectado, pero el par no pasó la verificación de vista.
+- ``no_detectado``: M3 no encontró nada encima.
 
-A comparison entry none of whose detections matches a real damage is a
-*false* detection with the state M4 gave it. A false ``nuevo`` is the costly
-error: it would be charged to the customer.
+Una entrada de la comparación sin detecciones que coincidan con un daño real es
+una detección *falsa* con el estado que le dio M4. Un ``nuevo`` falso es el error
+costoso: se le cobraría al cliente.
 
-Only new damages are measured, since they are what would be charged:
+Solo se miden los daños nuevos, pues son los que se cobrarían:
 
-- Per damage: precision, recall and F1 of ``nuevo`` against everything else.
-  A false positive is anything marked ``nuevo`` that is not a real new damage:
-  a false detection or a real preexisting / not visible one. A false detection
-  marked preexisting or not visible costs nothing and is not counted.
-- Per pair: "does B have a new damage?". Accuracy needs negatives, so it is
-  only meaningful with pairs without new damages. A pair is *exact* when all
-  its new damages are found and nothing else is marked new.
+- Por daño: precisión, recall y F1 de ``nuevo`` contra todo lo demás. Un falso
+  positivo es todo lo marcado ``nuevo`` que no es un daño nuevo real. Una
+  detección falsa marcada preexistente o no visible no cuesta y no se cuenta.
+- Por par: "¿B tiene un daño nuevo?". La exactitud requiere negativos, así que
+  solo tiene sentido con pares sin daños nuevos. Un par es *exacto* si se hallan
+  todos sus daños nuevos y nada más se marca nuevo.
 
-The other states are kept as data (confusion matrix), without metrics.
+Los demás estados se guardan como datos (matriz de confusión), sin métricas.
 """
 
 from __future__ import annotations
@@ -50,7 +49,7 @@ FALSE_STATES = (NUEVO, PREEXISTENTE, NO_VISIBLE, SIN_CLASIFICAR)
 
 
 def box_iou(box_a: Sequence[float], box_b: Sequence[float]) -> float:
-    """IoU of two ``[x1, y1, x2, y2]`` boxes."""
+    """IoU de dos cajas ``[x1, y1, x2, y2]``."""
     width = min(box_a[2], box_b[2]) - max(box_a[0], box_b[0])
     height = min(box_a[3], box_b[3]) - max(box_a[1], box_b[1])
     if width <= 0 or height <= 0:
@@ -63,13 +62,13 @@ def box_iou(box_a: Sequence[float], box_b: Sequence[float]) -> float:
 
 def match_boxes(real: Sequence[Sequence[float]], detected: Sequence[Sequence[float]],
                 min_iou: float) -> List[Tuple[int, int, float]]:
-    """Pair real and detected boxes maximizing the number of pairs, then their IoU.
+    """Empareja cajas reales y detectadas maximizando el número de pares y luego su IoU.
 
-    Returns:
-        ``(index_real, index_detected, iou)`` per pair with ``iou >= min_iou``.
+    Devuelve:
+        ``(index_real, index_detected, iou)`` por par con ``iou >= min_iou``.
 
-    Same gating as :func:`src.m4_comparison.matching.match_points`: an invalid
-    pair costs more than any sum of valid ones.
+    Mismo umbral que :func:`src.m4_comparison.matching.match_points`: un par
+    inválido cuesta más que cualquier suma de pares válidos.
     """
     if len(real) == 0 or len(detected) == 0:
         return []
@@ -83,24 +82,24 @@ def match_boxes(real: Sequence[Sequence[float]], detected: Sequence[Sequence[flo
 
 def evaluate_pair(truth: PairGroundTruth, report_a: dict, report_b: dict, comparison: dict,
                   min_iou: float = DEFAULT_MIN_IOU) -> dict:
-    """Compare the M3 reports and the M4 report of one pair with its ground truth.
+    """Compara los reportes M3 y el reporte M4 de un par con su verdad de referencia.
 
-    Args:
-        report_a / report_b: M3 reports (``danos`` with ``id``, ``tipo``, ``bbox``).
-        comparison: M4 report; ``mapa_cambios`` is ``None`` for a blocked pair.
-            The support detections it lists in ``histeresis`` are added to
-            the detections of each image.
+    Argumentos:
+        report_a / report_b: Reportes M3 (``danos`` con ``id``, ``tipo``, ``bbox``).
+        comparison: Reporte M4; ``mapa_cambios`` es ``None`` en un par bloqueado.
+            Las detecciones de soporte de ``histeresis`` se suman a las de cada
+            imagen.
 
-    The labeled boxes are brought to the pixels the detector saw (M1 may have
-    reduced one photo to equalize the pair, see :func:`scale_boxes`), so
-    ``bbox_real_a`` / ``bbox_real_b`` are in pixels of the analyzed images.
+    Las cajas etiquetadas se llevan a los píxeles que vio el detector (M1 pudo
+    reducir una foto para igualar el par, ver :func:`scale_boxes`), así
+    ``bbox_real_a`` / ``bbox_real_b`` están en píxeles de las imágenes analizadas.
 
-    Returns:
-        ``{"par", "vista", "comparable", "danos": [...], "falsos": [...]}``,
-        one entry per real damage and per false detection.
+    Devuelve:
+        ``{"par", "vista", "comparable", "danos": [...], "falsos": [...]}``, una
+        entrada por daño real y por detección falsa.
     """
     blocked = comparison["mapa_cambios"] is None
-    # A support detection that M4 used as a partner (hysteresis) counts as a detection.
+    # Una detección de soporte que M4 usó como pareja (histéresis) cuenta como detección.
     support = comparison.get("histeresis") or {"a": [], "b": []}
     detected_a, detected_b = report_a["danos"] + support["a"], report_b["danos"] + support["b"]
     real_a = scale_boxes([x.bbox for x in truth.danos_a], truth.size_a, report_a)
@@ -155,9 +154,9 @@ def evaluate_pair(truth: PairGroundTruth, report_a: dict, report_b: dict, compar
 
 
 def failed_pair(truth: PairGroundTruth, error: str) -> dict:
-    """A pair the pipeline could not run (M1 rejected a photo): its damages stay unclassified.
+    """Un par que el pipeline no pudo correr (M1 rechazó una foto): sus daños quedan sin clasificar.
 
-    Nothing was analyzed, so the labeled boxes stay in pixels of the labeled images.
+    No se analizó nada, así que las cajas siguen en píxeles de las imágenes etiquetadas.
     """
     real_a = [list(map(float, x.bbox)) for x in truth.danos_a]
     real_b = [list(map(float, x.bbox)) for x in truth.danos_b]
@@ -171,11 +170,11 @@ def failed_pair(truth: PairGroundTruth, error: str) -> dict:
 
 def scale_boxes(boxes: Sequence[Sequence[float]], labeled_size: Optional[Tuple[int, int]],
                 report: dict) -> List[List[float]]:
-    """Labeled ``[x1, y1, x2, y2]`` boxes rescaled from the labeled image to the analyzed one.
+    """Cajas etiquetadas ``[x1, y1, x2, y2]`` reescaladas de la imagen etiquetada a la analizada.
 
-    ``labeled_size`` is the (width, height) of the labeled image and the
-    report's ``width`` / ``height`` the size M3 worked on. When either is
-    missing, or both are equal, the boxes are returned unchanged.
+    ``labeled_size`` es el (ancho, alto) de la imagen etiquetada y ``width`` /
+    ``height`` del reporte el tamaño con que trabajó M3. Si falta alguno o son
+    iguales, las cajas se devuelven sin cambio.
     """
     boxes = [list(map(float, box)) for box in boxes]
     if labeled_size is None or "width" not in report or "height" not in report:
@@ -187,7 +186,7 @@ def scale_boxes(boxes: Sequence[Sequence[float]], labeled_size: Optional[Tuple[i
 
 
 def _real_boxes(real, real_a: List[List[float]], real_b: List[List[float]]) -> dict:
-    """Labeled boxes of a real damage in A and B, ``None`` where it is not visible."""
+    """Cajas etiquetadas de un daño real en A y B; ``None`` donde no es visible."""
     return {"bbox_real_a": None if real.index_a is None else [round(v, 1) for v in real_a[real.index_a]],
             "bbox_real_b": None if real.index_b is None else [round(v, 1) for v in real_b[real.index_b]]}
 
@@ -207,7 +206,7 @@ def _f1(precision: Optional[float], recall: Optional[float]) -> Optional[float]:
 
 
 def pair_outcome(pair: dict) -> dict:
-    """New damages of one pair: is there one, was one flagged, and is the pair exact."""
+    """Daños nuevos de un par: si hay uno, si se marcó uno y si el par es exacto."""
     real_new = [d for d in pair["danos"] if d["estado_real"] == NUEVO]
     found = sum(d["estado_predicho"] == NUEVO for d in real_new)
     wrong = (sum(d["estado_real"] != NUEVO and d["estado_predicho"] == NUEVO for d in pair["danos"])
@@ -217,14 +216,14 @@ def pair_outcome(pair: dict) -> dict:
 
 
 def summarize(pairs: List[dict]) -> dict:
-    """Aggregate :func:`evaluate_pair` results into the metrics of the batch.
+    """Agrega los resultados de :func:`evaluate_pair` en las métricas del lote.
 
-    Returns:
-        ``nuevo`` (per damage: P, R, F1, TP, FP split into false detections and
-        real non-new damages, FN), ``por_par`` (pair confusion, accuracy and
-        exact pairs), and as data ``matriz`` (real state -> predicted state),
-        ``falsos`` (false detections per predicted state), ``deteccion`` and
-        ``tipos``. A metric with a zero denominator is ``None``.
+    Devuelve:
+        ``nuevo`` (por daño: P, R, F1, VP, FP separados en detecciones falsas y
+        daños reales no nuevos, FN), ``por_par`` (confusión por par, exactitud y
+        pares exactos) y como datos ``matriz`` (estado real -> estado predicho),
+        ``falsos`` (detecciones falsas por estado predicho), ``deteccion`` y
+        ``tipos``. Una métrica con denominador cero es ``None``.
     """
     matrix = {real: {pred: 0 for pred in PREDICTED_STATES} for real in REAL_STATES}
     falsos = Counter({state: 0 for state in FALSE_STATES})

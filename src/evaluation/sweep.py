@@ -1,15 +1,15 @@
-"""Sweep the damage confidence threshold of M3 over a labeled batch.
+"""Barrido del umbral de confianza de daño de M3 sobre un lote etiquetado.
 
-The detectors run once per pair, at the lowest threshold. A higher threshold
-keeps a subset of those detections, and a damage's part assignment does not
-depend on the other damages, so each threshold only filters the detections and
-repeats M4; duplicates are merged again after filtering. The view check
-depends on the parts alone, so its verdict is reused for every threshold.
-With hysteresis the detectors run down to its threshold, and at each damage
-threshold the detections between both are the support of M4.
+Los detectores corren una vez por par, con el umbral más bajo. Un umbral mayor
+conserva un subconjunto de esas detecciones y la asignación a partes de un daño
+no depende de los demás, así que cada umbral solo filtra y repite M4; los
+duplicados se fusionan de nuevo tras filtrar. La verificación de vista depende
+solo de las partes, así que su veredicto se reutiliza. Con histéresis, los
+detectores bajan hasta su umbral y, en cada umbral de daño, las detecciones
+entre ambos son el soporte de M4.
 
-The best threshold maximizes the F1 of new damages at the main IoU; ties go to
-fewer false new damages, then to the higher threshold.
+El mejor umbral maximiza el F1 de daños nuevos en el IoU principal; los empates
+van a menos nuevos falsos y luego al umbral mayor.
 """
 
 from __future__ import annotations
@@ -40,15 +40,15 @@ CSV_COLUMNS = ["umbral_danos", "min_iou", "precision", "recall", "f1", "nuevos_r
 def sweep_pairs(pipeline, pairs: List[PairGroundTruth], settings, thresholds: Sequence[float],
                 ious: Sequence[float], force: bool = False,
                 on_pair: Optional[Callable[[int, PairGroundTruth, str], None]] = None) -> Dict[float, Dict[float, list]]:
-    """Evaluate every pair at every threshold and IoU.
+    """Evalúa cada par en cada umbral e IoU.
 
-    Returns:
-        ``{threshold: {iou: [evaluate_pair result per pair]}}``.
+    Devuelve:
+        ``{threshold: {iou: [resultado de evaluate_pair por par]}}``.
     """
     thresholds = sorted(thresholds)
     low = settings.hysteresis_threshold
     lowest = thresholds[0] if low is None else min(thresholds[0], low)
-    # Run the detectors once, at the lowest threshold, with no hysteresis of their own.
+    # Corre los detectores una vez, con el umbral más bajo y sin histéresis propia.
     base = replace(settings, damage_threshold=lowest, hysteresis_threshold=None)
     results = {t: {iou: [] for iou in ious} for t in thresholds}
     for index, truth in enumerate(pairs):
@@ -87,7 +87,7 @@ def sweep_pairs(pipeline, pairs: List[PairGroundTruth], settings, thresholds: Se
 
 
 def sweep_rows(results: Dict[float, Dict[float, list]]) -> List[dict]:
-    """One row per threshold and IoU with the metrics of new damages (the CSV)."""
+    """Una fila por umbral e IoU con las métricas de daños nuevos (el CSV)."""
     rows = []
     for t in sorted(results):
         for iou in sorted(results[t]):
@@ -103,7 +103,7 @@ def sweep_rows(results: Dict[float, Dict[float, list]]) -> List[dict]:
 
 
 def best_threshold(rows: List[dict], iou: float) -> Optional[dict]:
-    """Row with the highest F1 at ``iou``; ties: fewer false new damages, then the higher threshold."""
+    """Fila con el mayor F1 en ``iou``; empates: menos nuevos falsos y luego el umbral mayor."""
     candidates = [r for r in rows if r["min_iou"] == iou and r["f1"] is not None]
     if not candidates:
         return None
@@ -116,7 +116,7 @@ def _fmt(value) -> str:
 
 def save_sweep(output_dir: str, config: dict, rows: List[dict], best: Optional[dict],
                results: Dict[float, Dict[float, list]], figures: Sequence[str] = ()) -> Dict[str, str]:
-    """Write the CSV (one row per threshold and IoU), the JSON (plus per-pair detail) and a Markdown summary."""
+    """Escribe el CSV (una fila por umbral e IoU), el JSON (con detalle por par) y un resumen en Markdown."""
     os.makedirs(output_dir, exist_ok=True)
     csv_path = os.path.join(output_dir, CSV_FILE)
     with open(csv_path, "w", newline="", encoding="utf-8") as handle:

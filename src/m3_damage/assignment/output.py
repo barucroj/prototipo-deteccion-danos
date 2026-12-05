@@ -1,13 +1,13 @@
-"""Write an M3 result to disk: JSON, one mask PNG per damage, annotated image.
+"""Escribe un resultado de M3 en disco: JSON, un PNG de máscara por daño e imagen anotada.
 
-Layout under ``output_dir`` for an image named ``car.jpg``::
+Estructura en ``output_dir`` para una imagen llamada ``car.jpg``::
 
-    car.json            the M3 report
-    car_anotada.jpg     damages and their parts drawn on the image
-    masks/car_A-01.png  one binary mask (0/255) per damage
+    car.json            el reporte M3
+    car_anotada.jpg     daños y sus partes dibujados sobre la imagen
+    masks/car_A-01.png  una máscara binaria (0/255) por daño
 
-Mask paths in the JSON are relative to ``output_dir``, so the folder can be
-moved as a unit.
+Las rutas de máscara en el JSON son relativas a ``output_dir``, así la carpeta se
+puede mover completa.
 """
 
 from __future__ import annotations
@@ -26,19 +26,18 @@ MASKS_SUBDIR = "masks"
 
 
 def save_analysis(analysis: ImageAnalysis, image_bgr: np.ndarray, output_dir: str, stem: str) -> Dict[str, str]:
-    """Write the report, the damage masks and the annotated image.
+    """Escribe el reporte, las máscaras de daño y la imagen anotada.
 
-    Adds a ``mascara`` path to every damage of ``analysis.report`` before
-    writing it.
+    Agrega una ruta ``mascara`` a cada daño de ``analysis.report`` antes de escribirlo.
 
-    Args:
-        analysis: Result of :func:`src.m3_damage.assignment.analyze.analyze_image`.
-        image_bgr: The image that was analyzed.
-        output_dir: Destination folder, created if missing.
-        stem: Base name for the files (usually the image name without extension).
+    Argumentos:
+        analysis: Resultado de :func:`src.m3_damage.assignment.analyze.analyze_image`.
+        image_bgr: La imagen analizada.
+        output_dir: Carpeta destino; se crea si falta.
+        stem: Nombre base de los archivos (normalmente el de la imagen sin extensión).
 
-    Returns:
-        ``{"json": ..., "annotated": ...}`` with the paths written.
+    Devuelve:
+        ``{"json": ..., "annotated": ...}`` con las rutas escritas.
     """
     os.makedirs(os.path.join(output_dir, MASKS_SUBDIR), exist_ok=True)
 

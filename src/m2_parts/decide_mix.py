@@ -1,26 +1,25 @@
-"""Adoption rule of ``car_parts/v3_mix`` against ``car_parts/v3_10c`` (decided 2026-11-06).
+"""Regla de adopción de ``car_parts/v3_mix`` frente a ``car_parts/v3_10c`` (decidida el 2026-11-06).
 
-Usage:
+Uso:
     python -m src.m2_parts.decide_mix --roboflow DIR/compare_10c_roboflow_test.json
         --hitl DIR/compare_10c_hitl_test.json [--candidate v3_mix] [--reference v3_10c]
         [--iou segm] [--output DIR]
 
-Both reports come from :mod:`src.m2_parts.compare_10c` on the **test** split,
-with ``--reference`` set to the reference model. ``v3_mix`` is adopted when,
-on the chosen AP (mask AP@0.5:0.95 by default, the metric that selects the
-epoch and the output M3 consumes):
+Ambos reportes vienen de :mod:`src.m2_parts.compare_10c` en el split de
+**prueba**, con ``--reference`` igual al modelo de referencia. ``v3_mix`` se
+adopta si, en el AP elegido (AP@0.5:0.95 de máscara por defecto, la métrica que
+elige la época y la salida que consume M3):
 
-1. it does **not** get distinguishably worse on the Roboflow test: the 95 %
-   interval of ``candidate - reference`` is not entirely below zero. With 16
-   images the interval is wide, so this is non-inferiority only, never an
-   improvement;
-2. it **improves** on the HITL test (the interval is entirely above zero) —
-   **only when** ``hitl_aligned`` (``--hitl-aligned``) says the HITL labeling
-   criterion is aligned with Roboflow (updated 2026-11-06). Until then the
-   decision rests on rule 1 alone and HITL is reported apart.
+1. **no** empeora de forma distinguible en la prueba de Roboflow: el intervalo al
+   95 % de ``candidate - reference`` no queda todo bajo cero. Con 16 imágenes el
+   intervalo es ancho, así que esto solo prueba no inferioridad, nunca mejora;
+2. **mejora** en la prueba de HITL (el intervalo queda todo sobre cero), **solo
+   si** ``hitl_aligned`` (``--hitl-aligned``) indica que el criterio de HITL está
+   alineado con Roboflow (actualizado el 2026-11-06). Mientras tanto la decisión
+   depende solo de la regla 1 y HITL se reporta aparte.
 
-The other AP (box) is reported alongside, without deciding. The HITL test may
-be optimistic (:data:`src.m2_parts.compare_10c.HITL_WARNING`).
+El otro AP (caja) se reporta al lado, sin decidir. La prueba de HITL puede ser
+optimista (:data:`src.m2_parts.compare_10c.HITL_WARNING`).
 """
 
 from __future__ import annotations
@@ -50,13 +49,13 @@ def _difference(report: dict, dataset: str, candidate: str, reference: str, iou:
 
 
 def not_worse(diff: dict) -> Optional[bool]:
-    """The interval is not entirely below zero (``None`` without an interval)."""
+    """El intervalo no queda todo bajo cero (``None`` sin intervalo)."""
     high = diff["ci95"]["high"]
     return None if high is None else high >= 0
 
 
 def improves(diff: dict) -> Optional[bool]:
-    """The interval is entirely above zero (``None`` without an interval)."""
+    """El intervalo queda todo sobre cero (``None`` sin intervalo)."""
     low = diff["ci95"]["low"]
     return None if low is None else low > 0
 
@@ -67,7 +66,7 @@ NOT_ALIGNED = ("El criterio de etiqueta de HITL todavia no esta alineado con Rob
 
 def decide(roboflow: dict, hitl: dict, candidate: str = "v3_mix", reference: str = "v3_10c",
            iou: str = "segm", hitl_aligned: bool = False) -> dict:
-    """Apply the rule on ``iou`` and report the other AP too."""
+    """Aplica la regla sobre ``iou`` y reporta también el otro AP."""
     out = {"candidate": candidate, "reference": reference, "decides_on": iou, "hitl_aligned": hitl_aligned,
            "warning": HITL_WARNING if hitl_aligned else f"{NOT_ALIGNED} {HITL_WARNING}", "by_iou": {}}
     for kind in ("segm", "bbox"):
@@ -138,7 +137,7 @@ def main(argv: Optional[List[str]] = None):
     text = render_markdown(decision)
     with open(stem + ".md", "w", encoding="utf-8") as f:
         f.write(text)
-    if hasattr(sys.stdout, "reconfigure"):  # the Windows console is cp1252 and the report has "−"
+    if hasattr(sys.stdout, "reconfigure"):  # la consola de Windows es cp1252 y el reporte tiene "−"
         sys.stdout.reconfigure(encoding="utf-8")
     print(text)
     return decision

@@ -1,10 +1,10 @@
-"""CLI entrypoint: train the damage detector (CarDD) on the M1 v2 data.
+"""Punto de entrada CLI: entrena el detector de daños (CarDD) con los datos de M1 v2.
 
-Needs ``scripts/preprocess_training_data.py`` first (``data/processed/danos``).
-The images are already preprocessed: do not pass ``--preprocess``. Default
-output ``models/checkpoints/damage/v3_m1v2``.
+Requiere correr antes ``scripts/preprocess_training_data.py`` (``data/processed/danos``).
+Las imágenes ya vienen preprocesadas: no pases ``--preprocess``. Salida por
+defecto ``models/checkpoints/damage/v3_m1v2``.
 
-Usage:
+Uso:
     python -m src.m3_damage.detector.train_m1v2 [--epochs N] [--output DIR] ...
 """
 

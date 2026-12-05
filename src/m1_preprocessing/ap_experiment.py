@@ -1,50 +1,49 @@
-"""Does M1 help the detectors? COCO AP with and without preprocessing.
+"""¿M1 ayuda a los detectores? AP COCO con y sin preprocesamiento.
 
-Runs one trained detector over a split several times, each time with a
-different M1 variant applied to the images before inference, and compares
-every variant against the raw images:
+Corre un detector entrenado sobre un split varias veces, cada una con una
+variante de M1 aplicada antes de inferir, y compara cada variante con las
+imágenes crudas:
 
-* ``raw``      — no preprocessing (how every current model was trained);
-* ``clahe``    — CLAHE only;
-* ``m1_v2``    — the M1 training preprocessing (Full HD, color and CLAHE).
+* ``raw``      — sin preprocesamiento (como se entrenaron los modelos actuales);
+* ``clahe``    — solo CLAHE;
+* ``m1_v2``    — el preprocesamiento de entrenamiento de M1 (Full HD, color y CLAHE).
 
-The steps are photometric, so the ground truth is the same for all variants.
-The comparison is paired by image: 1000 bootstrap resamples (the same for
-every variant), 95 % percentile intervals of each AP and of each difference
-against ``raw``. A difference whose interval contains 0 is reported as not
-distinguishable from noise.
+Los pasos son fotométricos, así la referencia es la misma para todas. La
+comparación es pareada por imagen: 1000 remuestreos bootstrap (los mismos para
+cada variante), intervalos percentil al 95 % de cada AP y de cada diferencia
+contra ``raw``. Si el intervalo contiene 0, la diferencia no se distingue del ruido.
 
-Scope: this is **inference only**. The models were trained on raw images, so
-it answers "does M1 help or hurt the current models", not "would a model
-trained with M1 be better" — that needs a retraining.
+Alcance: **solo inferencia**. Los modelos se entrenaron con imágenes crudas, así
+que responde "¿M1 ayuda o perjudica a los modelos actuales?", no "¿sería mejor un
+modelo entrenado con M1?"; eso requiere reentrenar.
 
-Usage::
+Uso::
 
     python -m src.m1_preprocessing.ap_experiment --detector damage
     python -m src.m1_preprocessing.ap_experiment --detector parts \\
         --checkpoint models/checkpoints/car_parts/v2/best_model.pth
 
-Writes ``m1_effect_{split}.json`` and ``.md`` to ``--output`` (default: an
-``m1_effect/`` folder next to the checkpoint).
+Escribe ``m1_effect_{split}.json`` y ``.md`` en ``--output`` (por defecto, una
+carpeta ``m1_effect/`` junto al checkpoint).
 
-Retraining mode. ``--retrained CKPT`` answers the second question: it takes a
-model trained *with* M1 (``--preprocess`` of the trainer, recorded in the
-checkpoint) and compares, on the same images,
+Modo reentrenamiento. ``--retrained CKPT`` responde la segunda pregunta: toma un
+modelo entrenado *con* M1 (``--preprocess`` del entrenador, guardado en el
+checkpoint) y compara, sobre las mismas imágenes:
 
-* ``raw``                 — ``--checkpoint`` (trained on raw images) on raw images;
-* ``retrained``           — the retrained model on images preprocessed the way
-  it was trained;
-* ``retrained_raw_input`` — the retrained model on raw images, to see how much
-  it depends on the preprocessing.
+* ``raw``                 — ``--checkpoint`` (entrenado en crudo) sobre imágenes crudas;
+* ``retrained``           — el modelo reentrenado sobre imágenes preprocesadas
+  como se entrenó;
+* ``retrained_raw_input`` — el modelo reentrenado sobre imágenes crudas, para ver
+  cuánto depende del preprocesamiento.
 
 ::
 
     python -m src.m1_preprocessing.ap_experiment --detector parts \\
         --retrained <carpeta_del_modelo_reentrenado>/best_model.pth
 
-Writes ``m1_retrain_{split}.json`` and ``.md`` next to the retrained
-checkpoint. Both models share recipe and seed, but training is not
-bit-deterministic: a small difference can be run-to-run noise.
+Escribe ``m1_retrain_{split}.json`` y ``.md`` junto al checkpoint reentrenado.
+Ambos modelos comparten receta y semilla, pero el entrenamiento no es
+determinista al bit: una diferencia pequeña puede ser ruido entre corridas.
 """
 
 from __future__ import annotations
@@ -84,27 +83,27 @@ IOU_LABELS = {"bbox": "caja", "segm": "máscara"}
 VAL_WARNING = ("WARNING: this split chose the checkpoint; quote the M1 effect from 'test'.")
 
 
-# ------------------------------------------------------------------------------ report
+# ------------------------------------------------------------------------------ reporte
 def _point(pe: PerImageEval) -> dict:
     return accumulate(pe)
 
 
 def build_report(evals: Dict[str, Dict[str, PerImageEval]], gt: dict, categories: Dict[int, str],
                  n_bootstrap: int, seed: int, meta: dict) -> dict:
-    """Compare every variant against ``raw``.
+    """Compara cada variante contra ``raw``.
 
-    Args:
-        evals: ``{iou_type: {variant: PerImageEval}}``; every iou type must
-            include the ``raw`` variant, and all variants the same images.
-        gt: COCO ground-truth dict the evaluations were scored against.
-        categories: ``{category_id: name}`` of the scored classes.
-        n_bootstrap / seed: Paired bootstrap settings.
-        meta: Free-form run description, copied into the report.
+    Argumentos:
+        evals: ``{iou_type: {variant: PerImageEval}}``; cada tipo IoU debe incluir
+            ``raw`` y todas las variantes las mismas imágenes.
+        gt: Dict COCO de referencia con que se evaluó.
+        categories: ``{category_id: name}`` de las clases evaluadas.
+        n_bootstrap / seed: Ajustes del bootstrap pareado.
+        meta: Descripción libre de la corrida, copiada al reporte.
 
-    Returns:
+    Devuelve:
         ``{"meta", "metrics": {iou_type: {"variants", "differences", "per_class"}}}``.
-        ``differences[variant]`` is ``variant - raw`` with its 95 % interval
-        and ``distinguible`` (interval excludes 0).
+        ``differences[variant]`` es ``variant - raw`` con su intervalo al 95 % y
+        ``distinguible`` (el intervalo excluye 0).
     """
     metrics = {}
     for iou_type, by_variant in evals.items():
@@ -247,21 +246,21 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def checkpoint_preprocess(path: str) -> str:
-    """The M1 variant a checkpoint was trained with (``raw`` if it predates the flag)."""
+    """Variante de M1 con que se entrenó un checkpoint (``raw`` si es anterior a la bandera)."""
     return torch.load(path, map_location="cpu", weights_only=False).get("preprocess", BASELINE)
 
 
 def plan_arms(checkpoint: str, retrained, variants, base_variant: str, trained_variant=None):
-    """Which (name, checkpoint, input variant) evaluations to run, and their labels.
+    """Qué evaluaciones (nombre, checkpoint, variante de entrada) correr y sus etiquetas.
 
-    Args:
-        checkpoint: The model trained on raw images.
-        retrained: The model trained with M1, or ``None`` for the variants mode.
-        variants: Variant names for the variants mode.
-        base_variant / trained_variant: What each checkpoint was trained with.
+    Argumentos:
+        checkpoint: Modelo entrenado con imágenes crudas.
+        retrained: Modelo entrenado con M1, o ``None`` para el modo de variantes.
+        variants: Nombres de variante para el modo de variantes.
+        base_variant / trained_variant: Con qué se entrenó cada checkpoint.
 
-    Returns:
-        ``(arms, labels)``; ``labels`` is empty in the variants mode.
+    Devuelve:
+        ``(arms, labels)``; ``labels`` queda vacío en el modo de variantes.
     """
     if base_variant != BASELINE:
         raise SystemExit(f"--checkpoint was trained with M1 '{base_variant}'; it must be a model "
@@ -310,7 +309,7 @@ def run(args) -> dict:
     timing = {}
     for name, path, variant in arms:
         if path not in versions:
-            for old in versions.values():  # one model on the GPU at a time
+            for old in versions.values():  # un modelo en la GPU a la vez
                 old["model"].to("cpu")
             versions[path] = load_version(path, device)
         version = versions[path]

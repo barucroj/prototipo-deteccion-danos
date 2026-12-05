@@ -1,10 +1,10 @@
-"""CLI entrypoint: train the 10-class car_parts Mask R-CNN (Roboflow + HITL) on the M1 v2 data.
+"""Punto de entrada CLI: entrena la Mask R-CNN car_parts de 10 clases (Roboflow + HITL) con los datos de M1 v2.
 
-Needs ``scripts/preprocess_training_data.py`` first (``data/processed/partes``).
-The images are already preprocessed: do not pass ``--preprocess``. Default
-output ``models/checkpoints/car_parts/v4_mix_m1v2``.
+Requiere correr antes ``scripts/preprocess_training_data.py`` (``data/processed/partes``).
+Las imágenes ya vienen preprocesadas: no pases ``--preprocess``. Salida por
+defecto ``models/checkpoints/car_parts/v4_mix_m1v2``.
 
-Usage:
+Uso:
     python -m src.m2_parts.train_masks_mix_m1v2 --epochs 12 --output DIR ...
 """
 

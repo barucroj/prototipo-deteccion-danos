@@ -1,8 +1,7 @@
-"""Drawing helpers for detector predictions and ground truth.
+"""Ayudas para dibujar predicciones y verdad de referencia de los detectores.
 
-Kept separate from the predict CLI so notebooks (``tests/m2_parts/*.ipynb``, ``tests/m3_damage/detector/*.ipynb``)
-can render detections the same way the CLI does instead of each growing its
-own copy of the drawing code.
+Separadas del CLI de predicción para que los notebooks (``tests/m2_parts/*.ipynb``,
+``tests/m3_damage/detector/*.ipynb``) dibujen igual que el CLI sin copiar el código.
 """
 
 from __future__ import annotations
@@ -14,8 +13,8 @@ try:
 except ImportError:  # pragma: no cover
     cv2 = None
 
-#: Distinct BGR colors cycled per class id, so two adjacent parts or two
-#: damage types are visually separable in a single overlay.
+#: Colores BGR distintos que se ciclan por id de clase, para que dos partes contiguas
+#: o dos tipos de daño se distingan en una misma superposición.
 _PALETTE = [
     (56, 168, 0), (0, 165, 255), (255, 128, 0), (0, 0, 255), (255, 0, 255),
     (0, 255, 255), (128, 0, 255), (255, 255, 0), (0, 128, 255), (128, 255, 0),
@@ -23,12 +22,12 @@ _PALETTE = [
 
 
 def color_for_label(label: int):
-    """Stable BGR color for a class id."""
+    """Color BGR estable para un id de clase."""
     return _PALETTE[int(label) % len(_PALETTE)]
 
 
 def put_label(image_bgr, text: str, origin, scale: float, color) -> None:
-    """Text on a filled background, kept inside the image."""
+    """Texto sobre fondo relleno, dentro de la imagen."""
     thickness = max(1, int(round(scale * 2)))
     (text_w, text_h), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, thickness)
     height, width = image_bgr.shape[:2]
@@ -40,19 +39,19 @@ def put_label(image_bgr, text: str, origin, scale: float, color) -> None:
 
 def draw_detections(image_bgr, boxes, labels, scores, categories,
                     masks=None, mask_alpha: float = 0.45, thickness: int = 2):
-    """Draw boxes, class names, scores and (optionally) masks onto an image.
+    """Dibuja cajas, nombres de clase, scores y (opcionalmente) máscaras sobre una imagen.
 
-    Args:
-        image_bgr: HxWx3 uint8 BGR image; modified in place, also returned.
-        boxes: (N, 4) xyxy array.
-        labels: (N,) class ids.
-        scores: (N,) confidence scores.
-        categories: id -> name map, used for the text labels.
-        masks: Optional (N, 1, H, W) or (N, H, W) float array of per-instance
-            mask probabilities, as Mask R-CNN returns. Values >= 0.5 are
-            filled with the class color at ``mask_alpha`` opacity.
-        mask_alpha: Opacity of the mask overlay.
-        thickness: Box line thickness.
+    Argumentos:
+        image_bgr: Imagen BGR uint8 HxWx3; se modifica en sitio y se devuelve.
+        boxes: Arreglo xyxy (N, 4).
+        labels: Ids de clase (N,).
+        scores: Scores de confianza (N,).
+        categories: Mapa id -> nombre, para las etiquetas.
+        masks: Arreglo float opcional (N, 1, H, W) o (N, H, W) de probabilidades
+            de máscara, como las da Mask R-CNN. Los valores >= 0.5 se rellenan
+            con el color de la clase a opacidad ``mask_alpha``.
+        mask_alpha: Opacidad de la máscara.
+        thickness: Grosor de línea de las cajas.
     """
     if cv2 is None:  # pragma: no cover
         raise ImportError("opencv-python is required for draw_detections")

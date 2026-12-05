@@ -1,13 +1,13 @@
-"""Web interface, three pages: home (analysis of a pair A/B), a usage guide and settings.
+"""Interfaz web de tres páginas: inicio (análisis de un par A/B), guía de uso y ajustes.
 
-Every page shows the same header (TT number, author and title) and the legal footer.
+Todas muestran el mismo encabezado (número de TT, autor y título) y el pie legal.
 
     ./venv_cuda/Scripts/python.exe -m streamlit run src/app/streamlit_app_v2.py
 
-Same pipeline as :mod:`src.app.streamlit_app` (M1 -> M2 -> M3 -> M4 through
-:class:`src.pipeline.orchestrator.PairPipeline`, models loaded once per server
-process). The settings live in ``st.session_state`` so they survive switching
-pages.
+Mismo pipeline que :mod:`src.app.streamlit_app` (M1 -> M2 -> M3 -> M4 con
+:class:`src.pipeline.orchestrator.PairPipeline`, modelos cargados una vez por
+proceso). Los ajustes viven en ``st.session_state`` para sobrevivir al cambio
+de página.
 """
 
 import html
@@ -45,7 +45,7 @@ from src.m4_comparison.view_check import DEFAULT_MIN_VIEW_OVERLAP, DEFAULT_MIN_V
 from src.pipeline.orchestrator import (DEFAULT_DAMAGE_CHECKPOINT, DEFAULT_PARTS_CHECKPOINT,  # noqa: E402
                                        PairPipeline, PipelineSettings)
 
-#: Part classes of car_parts/v4_mix_m1v2 (same 10 as v3_mix) -> label shown to the user.
+#: Clases de partes de car_parts/v4_mix_m1v2 (las mismas 10 de v3_mix) -> etiqueta para el usuario.
 PART_LABELS = {"bumper": "Defensa", "door": "Puerta", "fender": "Salpicadera", "glass": "Cristal",
                "grille": "Parrilla", "hood": "Cofre", "light": "Faro / calavera", "mirror": "Espejo",
                "trunk": "Cajuela", "wheel": "Rueda"}
@@ -54,7 +54,7 @@ STATE_NAMES = {NUEVO: "Nuevos", PREEXISTENTE: "Preexistentes", NO_VISIBLE: "No v
 STATE_SINGULAR = {NUEVO: "Nuevo", PREEXISTENTE: "Preexistente", NO_VISIBLE: "No visible"}
 FILL_ALPHA = {NUEVO: 0.5, PREEXISTENTE: 0.3, NO_VISIBLE: 0.0}
 
-#: Every setting with its default; the keys are the session_state keys of the widgets.
+#: Cada ajuste con su valor por defecto; las claves son las de session_state de los widgets.
 DEFAULTS = {
     "cfg_full_hd_quality": True,
     "cfg_white_balance": True,
@@ -336,10 +336,10 @@ body:not([style*="overflow: hidden"]) [class*="st-key-only_view"] [data-testid="
 """
 
 
-# ---------------------------------------------------------------- settings state
+# ---------------------------------------------------------------- estado de ajustes
 
 def init_settings() -> None:
-    """Defaults on the first run; afterwards re-assign each key so Streamlit keeps it when the page changes."""
+    """Valores por defecto en la primera ejecución; luego reasigna cada clave para que Streamlit la conserve al cambiar de página."""
     for key, value in DEFAULTS.items():
         st.session_state[key] = st.session_state.get(key, value)
 
@@ -373,16 +373,16 @@ def get_pipeline() -> PairPipeline:
     return PairPipeline.from_checkpoints(DEFAULT_PARTS_CHECKPOINT, DEFAULT_DAMAGE_CHECKPOINT)
 
 
-# ---------------------------------------------------------------- drawing
+# ---------------------------------------------------------------- dibujo
 
 def shown_damages(comparison: dict, states) -> list:
-    """Damages of the M4 report in the chosen states, in display order (new first); numbered 1..N."""
+    """Daños del reporte M4 en los estados elegidos, en orden de despliegue (nuevos primero); numerados 1..N."""
     order = [s for s in STATE_ORDER if s in states]
     return sorted((d for d in comparison["danos"] if d["estado"] in order), key=lambda d: order.index(d["estado"]))
 
 
 def draw_damages_on_b(image_b: np.ndarray, comparison: dict, result_b, states) -> np.ndarray:
-    """Image B with the damages in ``states``: mask, box (dashed if not visible) and a number for the table."""
+    """Imagen B con los daños de ``states``: máscara, caja (punteada si no es visible) y número para la tabla."""
     canvas = image_b.copy()
     analyses = [result_b.analysis] + ([result_b.support] if result_b.support is not None else [])
     masks = {d["id"]: m for a in analyses for d, m in zip(a.report["danos"], a.damages.masks)}
@@ -408,7 +408,7 @@ def draw_damages_on_b(image_b: np.ndarray, comparison: dict, result_b, states) -
 def draw_only(result, what: str) -> np.ndarray:
     detections = result.analysis.parts if what == "parts" else result.analysis.damages
     names = [PART_LABELS.get(n, n) if what == "parts" else n for n in detections.names]
-    names = [n.encode("ascii", "ignore").decode() for n in names]  # OpenCV fonts are ASCII only
+    names = [n.encode("ascii", "ignore").decode() for n in names]  # Las fuentes de OpenCV solo admiten ASCII
     return draw_detections(result.image.copy(), detections.boxes, list(range(len(detections))),
                            detections.scores, dict(enumerate(names)), masks=detections.masks)
 
@@ -421,21 +421,21 @@ def part_name(name):
     return PART_LABELS.get(name, name) if name else "Sin parte asignada"
 
 
-# ---------------------------------------------------------------- page: settings
+# ---------------------------------------------------------------- página: ajustes
 
 def effect(text: str) -> None:
     st.markdown(f'<div class="effect">{text}</div>', unsafe_allow_html=True)
 
 
 def param_row(name: str, text: str, ratio=(5, 4)):
-    """One setting: its name and explanation on the left; returns the right column for its controls."""
+    """Un ajuste: nombre y explicación a la izquierda; devuelve la columna derecha para sus controles."""
     left, right = st.columns(list(ratio), gap="large", vertical_alignment="center")
     left.markdown(f'<div class="param-name">{name}</div><div class="effect">{text}</div>', unsafe_allow_html=True)
     return right
 
 
 def value_head(container, key: str, label: str = "", disabled: bool = False) -> None:
-    """Current value of a slider, shown large above it (the slider's own label is hidden)."""
+    """Valor actual de un slider, en grande arriba de él (se oculta la etiqueta propia del slider)."""
     value = st.session_state[key]
     shown = f"{value:.2f}" if isinstance(value, float) else str(value)
     container.markdown(f'<div class="param-value{" off" if disabled else ""}"><span>{label}</span>'
@@ -570,7 +570,7 @@ def settings_page() -> None:
         optics.checkbox("Mejorar contraste del vehículo (CLAHE)", key="cfg_clahe")
 
 
-# ---------------------------------------------------------------- page: analysis
+# ---------------------------------------------------------------- página: análisis
 
 def save_upload(upload, folder: str) -> str:
     os.makedirs(folder, exist_ok=True)
@@ -591,7 +591,7 @@ def settings_chips(settings: PipelineSettings) -> None:
                 unsafe_allow_html=True)
 
 
-#: Session keys of the last result; they are always set and cleared together.
+#: Claves de sesión del último resultado; siempre se asignan y se borran juntas.
 RESULT_KEYS = ("pair", "pair_settings", "pair_uploads")
 
 
@@ -656,12 +656,12 @@ def shown_rows(comparison: dict, states) -> list:
 
 
 def _hex(bgr) -> str:
-    """CSS color of an OpenCV BGR color."""
+    """Color CSS de un color BGR de OpenCV."""
     return "#{:02x}{:02x}{:02x}".format(*reversed(bgr))
 
 
 def legend(shown: str) -> None:
-    """Colors of the change map and of the marked image B: the same STATE_COLORS used to draw them."""
+    """Colores del mapa de cambios y de la imagen B marcada: los mismos STATE_COLORS con que se dibujan."""
     new, old, hidden = (_hex(STATE_COLORS[s]) for s in (NUEVO, PREEXISTENTE, NO_VISIBLE))
     st.markdown(f'<div class="legend"><span class="legend-title">Leyenda</span>'
                 f'<span class="item"><span class="sw" style="background:{new};border-color:{new}"></span>'
@@ -674,7 +674,7 @@ def legend(shown: str) -> None:
 
 
 def result_tab(pair) -> None:
-    """A, the marked B and the full change map side by side, each with its download above it."""
+    """A, la B marcada y el mapa de cambios completo lado a lado, cada uno con su descarga arriba."""
     states = st.session_state.cfg_show_states or []
     with st.container(key="result_view"):
         cols = st.columns([1, 1, 2], gap="medium")
@@ -730,8 +730,8 @@ def only_tab(pair, what: str) -> None:
 
 
 def report_block(data: dict) -> None:
-    """Ordered view of a report object: its plain fields as a key-value list, then each nested object
-    under its own heading and each list of records as a table."""
+    """Vista ordenada de un objeto del reporte: sus campos simples como lista clave-valor, luego cada
+    objeto anidado bajo su propio encabezado y cada lista de registros como tabla."""
     fields = report_fields(data)
     if fields:
         st.markdown('<dl class="kv">' + "".join(f"<dt>{html.escape(k)}</dt><dd>{html.escape(v)}</dd>"
@@ -753,7 +753,7 @@ def report_card(report: dict, key: str) -> None:
 
 
 def detail_tab(pair) -> None:
-    """Detail of each damage and the full JSON report, in one tab."""
+    """Detalle de cada daño y el reporte JSON completo, en una pestaña."""
     st.markdown('<div class="table-label">Detalle por daño</div>', unsafe_allow_html=True)
     rows = comparison_rows(pair.comparison)
     for row in rows:
@@ -783,7 +783,7 @@ def detail_tab(pair) -> None:
 
 
 def empty_state() -> None:
-    """Before the first result: the steps and an example of what the analysis returns."""
+    """Antes del primer resultado: los pasos y un ejemplo de lo que devuelve el análisis."""
     st.subheader("Cómo funciona")
     steps()
     st.subheader("Así se verá el resultado")
@@ -797,7 +797,7 @@ def empty_state() -> None:
 
 
 def upload_preview(column, upload, strict: bool, max_upscale: float) -> None:
-    """Thumbnail of an uploaded photo with its size and orientation, and a warning if it will be rejected."""
+    """Miniatura de una foto subida con su tamaño y orientación, y un aviso si será rechazada."""
     if upload is None:
         return
     preview = thumbnail(upload.getvalue())
@@ -812,13 +812,13 @@ def upload_preview(column, upload, strict: bool, max_upscale: float) -> None:
         column.warning(f"Esta foto será rechazada: {problem}")
 
 
-#: Data of the Trabajo Terminal shown in the header of every page.
+#: Datos del Trabajo Terminal que se muestran en el encabezado de cada página.
 TT_NUMBER = "2027-1-0005"
 TT_AUTHOR = "Antonio Baruc Rojas Cuapio"
 TT_TITLE = ("Prototipo de sistema automatizado de detección de daños vehiculares basado en redes neuronales "
             "y deep learning")
 
-#: Introduction of the home page: what the TT is about and what this interface is for.
+#: Introducción de la página de inicio: de qué trata el TT y para qué sirve esta interfaz.
 INTRO = [
     f"Este prototipo forma parte del Trabajo Terminal {TT_NUMBER} de la Escuela Superior de Cómputo del "
     "Instituto Politécnico Nacional. Compara dos fotografías del mismo vehículo, una al entregarlo en renta "
@@ -836,13 +836,13 @@ MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agost
 
 
 def today_label(day: date = None) -> str:
-    """Today's date in Spanish, as shown in the header: «4 de diciembre de 2026»."""
+    """Fecha de hoy en español, como en el encabezado: «4 de diciembre de 2026»."""
     day = day or date.today()
     return f"{day.day} de {MONTHS[day.month - 1]} de {day.year}"
 
 
 def tt_header() -> None:
-    """Header of every page: title of the TT, its number, its author and today's date."""
+    """Encabezado de cada página: título del TT, su número, su autor y la fecha de hoy."""
     st.markdown(f'<div class="tt-header"><div class="tt-id"><span class="tt-mark">TT</span><div>'
                 f'<div class="tt-eyebrow">ESCOM · IPN · Trabajo Terminal <b>{TT_NUMBER}</b></div>'
                 f'<div class="tt-title">{TT_TITLE}</div></div></div>'
@@ -852,7 +852,7 @@ def tt_header() -> None:
                 f'<span class="tt-author">{today_label()}</span></div></div></div>', unsafe_allow_html=True)
 
 
-#: Labels of the two introduction paragraphs and the stages that the second one describes.
+#: Etiquetas de los dos párrafos de introducción y las etapas que describe el segundo.
 INTRO_LABELS = ["Objetivo", "Redes neuronales"]
 INTRO_FLOW = ["Segmentación de partes", "Detección de daños", "Asignación de cada daño a su parte",
               "Comparación A ↔ B", "Nuevo · preexistente · no visible"]
@@ -898,7 +898,7 @@ def analysis_page() -> None:
         if bottom[1].button("Analizar", type="primary", width="stretch", disabled=not (upload_a and upload_b)):
             run_analysis(upload_a, upload_b, settings)
 
-    # D-4: a result is shown only next to the photos it was computed from.
+    # D-4: un resultado solo se muestra junto a las fotos con que se calculó.
     if st.session_state.get("pair_uploads") != uploads_key(upload_a, upload_b):
         discard_result()
     pair = st.session_state.get("pair")
@@ -923,7 +923,7 @@ def analysis_page() -> None:
 
 # ---------------------------------------------------------------- app
 
-#: Navigation pages by name, built on each run by :func:`main` so a page can link to another.
+#: Páginas de navegación por nombre; :func:`main` las crea en cada ejecución para enlazarlas entre sí.
 PAGES = {}
 
 

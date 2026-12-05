@@ -1,12 +1,12 @@
-"""Vehicle detector (Mask R-CNN ResNet50-FPN v2, COCO weights, not retrained).
+"""Detector de vehículos (Mask R-CNN ResNet50-FPN v2, pesos COCO, sin reentrenar).
 
-U2-Net is a *saliency* model: it does not know what a car is. The detector
-tells whether there is a vehicle at all (M1 rejects the photo otherwise), its
-box focuses U2-Net on the car, and its instance mask is the fallback when
-U2-Net misses part of the body (dark cars, backlight).
+U2-Net es un modelo de *saliencia*: no sabe qué es un auto. El detector dice si
+hay vehículo (si no, M1 rechaza la foto), su caja enfoca a U2-Net en el auto y
+su máscara de instancia es el respaldo cuando U2-Net pierde parte de la
+carrocería (autos oscuros, contraluz).
 
-The COCO weights are read from ``models/checkpoints/vehicle_seg`` so the
-project does not depend on the torchvision download cache.
+Los pesos COCO se leen de ``models/checkpoints/vehicle_seg`` para no depender de
+la caché de descargas de torchvision.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from src.m1_preprocessing.vehicle_seg.model import WEIGHTS_DIR
 
 DEFAULT_DETECTOR_WEIGHTS = WEIGHTS_DIR / "maskrcnn_resnet50_fpn_v2_coco.pth"
 
-#: torchvision COCO ids of the classes kept as "vehicle".
+#: Ids COCO de torchvision de las clases que cuentan como "vehículo".
 VEHICLE_CLASSES = {3: "car", 4: "motorcycle", 6: "bus", 8: "truck"}
 
 
@@ -35,7 +35,7 @@ def _build_model(weights_path=None):
 
 
 class VehicleDetector:
-    """Vehicles of an RGB image. The image is reduced to ``max_side`` for speed."""
+    """Vehículos de una imagen RGB. La imagen se reduce a ``max_side`` por velocidad."""
 
     def __init__(self, device, score_thr: float = 0.5, max_side: int = 1024, weights_path=None):
         self.model = _build_model(weights_path).to(device).eval()
@@ -45,11 +45,11 @@ class VehicleDetector:
 
     @torch.inference_mode()
     def detect(self, rgb: np.ndarray, with_masks: bool = True) -> list:
-        """Detections sorted by box area, largest first.
+        """Detecciones ordenadas por área de caja, de mayor a menor.
 
-        Each one is ``{"box": (x1, y1, x2, y2), "score", "label", "mask"}`` in
-        pixels of ``rgb``; ``mask`` is float32 (H, W) in [0, 1] (``None``
-        without ``with_masks``).
+        Cada una es ``{"box": (x1, y1, x2, y2), "score", "label", "mask"}`` en
+        píxeles de ``rgb``; ``mask`` es float32 (H, W) en [0, 1] (``None`` sin
+        ``with_masks``).
         """
         h, w = rgb.shape[:2]
         scale = min(1.0, self.max_side / max(h, w))

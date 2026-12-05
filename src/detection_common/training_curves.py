@@ -1,18 +1,18 @@
-"""Training curves of a detector from its ``metrics.json`` (one entry per epoch).
+"""Curvas de entrenamiento de un detector desde su ``metrics.json`` (una entrada por época).
 
-Every value comes from what the trainer saved; nothing is recomputed. The COCO
-numbers are on the validation split, so these figures describe training, not
-the final verdict (that is COCO AP on test).
+Todos los valores vienen de lo que guardó el entrenador; nada se recalcula. Las
+cifras COCO son de validación, así que describen el entrenamiento, no el
+veredicto final (el AP COCO en prueba).
 
-Supported files:
+Archivos admitidos:
 
-* current trainer (``car_parts/v2``, ``damage/v2``): total loss and its terms,
-  LR, ``is_best`` and the ``coco`` block (``bbox`` and ``segm``);
-* ``damage/v1``: total loss and ``coco``, without loss terms, LR or
-  ``is_best`` (the best epoch is the max AP of ``select_by``).
+* entrenador actual (``car_parts/v2``, ``damage/v2``): pérdida total y sus
+  términos, LR, ``is_best`` y el bloque ``coco`` (``bbox`` y ``segm``);
+* ``damage/v1``: pérdida total y ``coco``, sin términos, LR ni ``is_best`` (la
+  mejor época es el AP máximo de ``select_by``).
 
-Files without a ``coco`` block (``car_parts/v1``, homemade mAP@0.5) are rejected:
-their numbers are not comparable with COCO AP.
+Los archivos sin bloque ``coco`` (``car_parts/v1``, mAP@0.5 propio) se rechazan:
+sus cifras no son comparables con el AP COCO.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ LOSS_LABELS = {
     "loss_rpn_box_reg": "Regresión de caja (RPN)",
 }
 EXTRA_SERIES = ["#8a5cd6", "#d64f8a"]
-PLATEAU_TOLERANCE = 0.02  # AP points below the max that still count as the plateau
+PLATEAU_TOLERANCE = 0.02  # Puntos de AP bajo el máximo que aún cuentan como meseta
 PLATEAU_MIN_EPOCHS = 3
 PLATEAU_FILL = "#ecebe7"
 WIDE = (7.0, 4.2)
@@ -49,7 +49,7 @@ DOUBLE = (10.0, 4.0)
 
 @dataclass
 class TrainingRun:
-    """Per-epoch metrics of one trained model."""
+    """Métricas por época de un modelo entrenado."""
 
     name: str
     epochs: List[dict]
@@ -76,7 +76,7 @@ class TrainingRun:
 
     @property
     def best_epoch(self) -> int:
-        """Epoch saved as ``best_model.pth``: last ``is_best``, else max AP of ``select_by``."""
+        """Época guardada como ``best_model.pth``: el último ``is_best`` o, si no, el AP máximo de ``select_by``."""
         flagged = [e["epoch"] for e in self.epochs if e.get("is_best")]
         if flagged:
             return flagged[-1]
@@ -87,11 +87,11 @@ class TrainingRun:
 
     def plateau_start(self, tolerance: float = PLATEAU_TOLERANCE, min_epochs: int = PLATEAU_MIN_EPOCHS
                       ) -> Optional[int]:
-        """First epoch from which the AP of ``select_by`` stays within ``tolerance`` of its max.
+        """Primera época desde la cual el AP de ``select_by`` queda a ``tolerance`` de su máximo.
 
-        From there on the validation AP only oscillates: which epoch is the
-        "best" one is mostly noise. ``None`` if that stretch is shorter than
-        ``min_epochs`` (the curve was still climbing at the end).
+        Desde ahí el AP de validación solo oscila: cuál época es la "mejor" es
+        casi ruido. ``None`` si ese tramo dura menos de ``min_epochs`` (la curva
+        aún subía al final).
         """
         aps = self.coco(self.select_by, "AP")
         floor = max(aps) - tolerance
@@ -104,10 +104,10 @@ class TrainingRun:
 
 
 def load_run(path: str, name: str, select_by: Optional[str] = None) -> TrainingRun:
-    """Read ``metrics.json`` (or the checkpoint folder holding it).
+    """Lee ``metrics.json`` (o la carpeta del checkpoint que lo contiene).
 
-    ``select_by`` defaults to the value saved per epoch; files that do not save
-    it (``damage/v1``) need it explicitly.
+    ``select_by`` toma el valor guardado por época; los archivos que no lo
+    guardan (``damage/v1``) lo necesitan explícito.
     """
     if os.path.isdir(path):
         path = os.path.join(path, "metrics.json")
@@ -125,7 +125,7 @@ def load_run(path: str, name: str, select_by: Optional[str] = None) -> TrainingR
 
 
 # ---------------------------------------------------------------------------
-# Drawing helpers (same look as the sweep figures in src/evaluation/plots.py)
+# Ayudas de dibujo (mismo estilo que las figuras del barrido en src/evaluation/plots.py)
 # ---------------------------------------------------------------------------
 
 def _style(ax, title: str, xlabel: str, ylabel: str):
@@ -190,11 +190,11 @@ def _ap_axis(ax):
 
 
 # ---------------------------------------------------------------------------
-# Figures of one model
+# Figuras de un modelo
 # ---------------------------------------------------------------------------
 
 def plot_run(run: TrainingRun, output_dir: str) -> List[str]:
-    """Write every figure of ``run`` as ``<name>_<figure>.png`` and return their paths."""
+    """Escribe cada figura de ``run`` como ``<name>_<figure>.png`` y devuelve sus rutas."""
     os.makedirs(output_dir, exist_ok=True)
     xs, prefix, paths = run.x, run.name, []
     iou_types = run.iou_types
@@ -285,7 +285,7 @@ def plot_run(run: TrainingRun, output_dir: str) -> List[str]:
 
 
 def plot_comparison(runs: Sequence[TrainingRun], output_dir: str, name: str, title: str) -> str:
-    """AP@[.5:.95] (box and mask) of several versions of the same detector on one figure."""
+    """AP@[.5:.95] (caja y máscara) de varias versiones del mismo detector en una figura."""
     os.makedirs(output_dir, exist_ok=True)
     iou_types = [t for t in IOU_TYPES if all(t in r.iou_types for r in runs)]
     fig, axes = _figure(title, len(iou_types) + 1)
@@ -307,11 +307,11 @@ def plot_comparison(runs: Sequence[TrainingRun], output_dir: str, name: str, tit
 
 
 # ---------------------------------------------------------------------------
-# Summary table
+# Tabla resumen
 # ---------------------------------------------------------------------------
 
 def summary_rows(runs: Sequence[TrainingRun]) -> List[Dict]:
-    """One row per model with the validation metrics of its best epoch."""
+    """Una fila por modelo con las métricas de validación de su mejor época."""
     rows = []
     for run in runs:
         best = run.epoch(run.best_epoch)
@@ -326,7 +326,7 @@ def summary_rows(runs: Sequence[TrainingRun]) -> List[Dict]:
 
 
 def write_summary(runs: Sequence[TrainingRun], figures: Dict[str, List[str]], output_dir: str) -> str:
-    """Write ``resumen.md`` (best epoch per model and list of figures)."""
+    """Escribe ``resumen.md`` (mejor época por modelo y lista de figuras)."""
     rows = summary_rows(runs)
     lines = ["# Curvas de entrenamiento", "",
              "Métricas COCO en **validación** de la época guardada como `best_model.pth`. "

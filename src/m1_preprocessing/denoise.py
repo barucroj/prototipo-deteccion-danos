@@ -1,16 +1,15 @@
-"""Non-local means denoising of photos (``cv2.fastNlMeansDenoisingColored``).
+"""Eliminación de ruido por medias no locales (``cv2.fastNlMeansDenoisingColored``).
 
-Standalone tool to clean up a folder of photos before labeling or reviewing
-them. It is **not** part of the system pipeline (``pipeline.py``, the
-orchestrator and the trainer do not call it) and it does not raise the
-resolution: the output has the same size as the input, with less sensor/JPEG
-noise.
+Herramienta aparte para limpiar una carpeta de fotos antes de etiquetarlas o
+revisarlas. **No** es parte del pipeline (``pipeline.py``, el orquestador y el
+entrenador no la llaman) y no sube la resolución: la salida tiene el mismo
+tamaño, con menos ruido de sensor o JPEG.
 
     ./venv_cuda/Scripts/python.exe -m src.m1_preprocessing.denoise <input_dir> <output_dir>
         [--h 5] [--h-color 5] [--template 7] [--search 21] [--quality 95]
 
-Images are loaded upright (EXIF orientation applied, see ``load_image``) and
-written with the same file name; the EXIF block is not copied.
+Las imágenes se cargan derechas (con la orientación EXIF, ver ``load_image``) y
+se escriben con el mismo nombre; el bloque EXIF no se copia.
 """
 
 from __future__ import annotations
@@ -32,11 +31,11 @@ IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png")
 
 @dataclass(frozen=True)
 class DenoiseParams:
-    """Arguments of ``cv2.fastNlMeansDenoisingColored``.
+    """Argumentos de ``cv2.fastNlMeansDenoisingColored``.
 
-    ``h`` filters luminance and ``h_color`` the color channels; higher values
-    remove more noise and more fine detail (thin scratches are fine detail).
-    Window sizes must be odd.
+    ``h`` filtra la luminancia y ``h_color`` los canales de color; valores altos
+    quitan más ruido y más detalle fino (los rayones delgados son detalle fino).
+    Los tamaños de ventana deben ser impares.
     """
 
     h: float = 5.0
@@ -54,7 +53,7 @@ class DenoiseParams:
 
 
 def denoise_image(image_bgr: np.ndarray, params: Optional[DenoiseParams] = None) -> np.ndarray:
-    """Denoise an (H, W, 3) uint8 BGR image; returns a new image of the same size."""
+    """Quita ruido a una imagen BGR uint8 (H, W, 3); devuelve una imagen nueva del mismo tamaño."""
     params = params or DenoiseParams()
     params.validate()
     if image_bgr.ndim != 3 or image_bgr.shape[2] != 3 or image_bgr.dtype != np.uint8:
@@ -65,7 +64,7 @@ def denoise_image(image_bgr: np.ndarray, params: Optional[DenoiseParams] = None)
 
 
 def list_images(input_dir: str) -> List[str]:
-    """JPG/PNG files directly inside ``input_dir`` (not recursive), sorted by name."""
+    """Archivos JPG/PNG directamente en ``input_dir`` (sin recursión), ordenados por nombre."""
     return sorted(os.path.join(input_dir, name) for name in os.listdir(input_dir)
                   if os.path.isfile(os.path.join(input_dir, name))
                   and name.lower().endswith(IMAGE_EXTENSIONS))
@@ -73,7 +72,7 @@ def list_images(input_dir: str) -> List[str]:
 
 def denoise_folder(input_dir: str, output_dir: str, params: Optional[DenoiseParams] = None,
                    jpeg_quality: int = 95, verbose: bool = True) -> List[str]:
-    """Denoise every image of ``input_dir`` into ``output_dir``; returns the written paths."""
+    """Quita ruido a cada imagen de ``input_dir`` hacia ``output_dir``; devuelve las rutas escritas."""
     params = params or DenoiseParams()
     params.validate()
     os.makedirs(output_dir, exist_ok=True)
@@ -89,7 +88,7 @@ def denoise_folder(input_dir: str, output_dir: str, params: Optional[DenoisePara
         ok, encoded = cv2.imencode(ext if ext != ".jpeg" else ".jpg", result, flags)
         if not ok:
             raise RuntimeError(f"no se pudo codificar {out_path}")
-        encoded.tofile(out_path)  # also works with non-ASCII paths on Windows
+        encoded.tofile(out_path)  # también funciona con rutas no ASCII en Windows
         written.append(out_path)
         if verbose:
             h, w = result.shape[:2]

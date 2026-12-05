@@ -1,21 +1,21 @@
-"""Humans in the Loop damages (Supervisely) -> COCO, split like the HITL parts.
+"""Daños de Humans in the Loop (Supervisely) -> COCO, divididos como las partes de HITL.
 
-The download names the folders the other way round: the 814 **damage** images
-are in ``Car parts dataset/File1`` (8 damage classes) and the 998 part images
-in ``Car damages dataset/File1``. 441 damage images are byte-identical copies
-(same file name) of part images, so the damage split is tied to the parts split
+La descarga nombra las carpetas al revés: las 814 imágenes de **daños** están en
+``Car parts dataset/File1`` (8 clases de daño) y las 998 de partes en
+``Car damages dataset/File1``. 441 imágenes de daños son copias idénticas (mismo
+nombre) de imágenes de partes, así que el split de daños se ata al de partes
 (``data/raw/hitl_parts_coco/splits.json``):
 
-1. An image that is also in the parts set keeps its parts split.
-2. Images of the same vehicle (:data:`SAME_VEHICLE`, SIFT >= 15 inliers on the
-   15 most similar images, confirmed by eye on 2026-11-28; plus the parts
-   pairs in ``grupos_mismo_vehiculo.json``) form one group and share a split.
-   A group that holds a part image takes that image's split.
-3. The remaining groups are shuffled (``seed``) and fill val and test up to
-   10 % of the 814 images each; the rest go to train.
+1. Una imagen que también está en partes conserva su split de partes.
+2. Las imágenes del mismo vehículo (:data:`SAME_VEHICLE`, SIFT >= 15 inliers en
+   las 15 imágenes más parecidas, confirmado a simple vista el 2026-11-28; más
+   los pares de partes de ``grupos_mismo_vehiculo.json``) forman un grupo y
+   comparten split. Un grupo con una imagen de partes toma el split de esa imagen.
+3. Los grupos restantes se barajan (``seed``) y llenan val y test hasta el 10 %
+   de las 814 imágenes cada uno; el resto va a train.
 
-The conversion reuses :func:`src.m2_parts.hitl_dataset.convert` (the door fix
-does not touch damage classes); only the supercategory is renamed.
+La conversión reutiliza :func:`src.m2_parts.hitl_dataset.convert` (la corrección
+de puertas no toca clases de daño); solo se renombra la supercategoría.
 """
 
 from __future__ import annotations
@@ -30,13 +30,13 @@ from typing import Dict, Iterable, Mapping, Tuple
 from src.m2_parts.hitl_dataset import convert, list_images
 
 BASE = os.path.join("data", "raw", "Car parts and car damages dataset")
-DEFAULT_ROOT = os.path.join(BASE, "Car parts dataset")       # the DAMAGES
+DEFAULT_ROOT = os.path.join(BASE, "Car parts dataset")       # los DAÑOS
 PARTS_SPLITS = os.path.join("data", "raw", "hitl_parts_coco", "splits.json")
 PARTS_GROUPS = os.path.join("data", "raw", "hitl_parts_coco", "grupos_mismo_vehiculo.json")
 DEFAULT_OUTPUT = os.path.join("data", "raw", "hitl_damages_coco")
 FRACTIONS = (0.8, 0.1, 0.1)
 
-#: Same vehicle, involving at least one damage-only image (confirmed by eye).
+#: Mismo vehículo, con al menos una imagen solo de daños (confirmado a simple vista).
 SAME_VEHICLE: Tuple[Tuple[str, str], ...] = (
     ("Car damages 628.png", "Car damages 645.png"),
     ("Car damages 1689.png", "Car damages 204.png"),
@@ -51,7 +51,7 @@ SAME_VEHICLE: Tuple[Tuple[str, str], ...] = (
 
 
 def groups_of(images: Iterable[str], pairs: Iterable[Tuple[str, str]]) -> Dict[str, str]:
-    """``{image: group id}`` (union-find over ``pairs``; id = smallest name)."""
+    """``{imagen: id de grupo}`` (union-find sobre ``pairs``; id = el nombre menor)."""
     parent: Dict[str, str] = {}
 
     def find(x):
@@ -70,7 +70,7 @@ def groups_of(images: Iterable[str], pairs: Iterable[Tuple[str, str]]) -> Dict[s
 
 def assign(images, parts_split: Mapping[str, str], pairs, seed: int = 0,
            fractions=FRACTIONS) -> Dict[str, str]:
-    """``{damage image: split}`` following the rules in the module docstring."""
+    """``{imagen de daño: split}`` según las reglas del docstring del módulo."""
     images = sorted(images)
     groups = groups_of(set(images) | set(parts_split), pairs)
     members: Dict[str, list] = {}

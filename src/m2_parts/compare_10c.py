@@ -1,52 +1,50 @@
-"""Compare car_parts models on the ten final classes (``car_parts/v3_10c`` plan).
+"""Compara modelos car_parts en las diez clases finales (plan ``car_parts/v3_10c``).
 
-Usage:
+Uso:
     python -m src.m2_parts.compare_10c --model v2=V2.pth --model v3=V3.pth
         --reference v2 --split test --output DIR
         [--dataset roboflow|hitl|mix|carparts_seg] [--bootstrap 1000] [--seed 0] [--nms-iou 0.5]
 
-Every model is scored on the same images and the same ten classes
+Cada modelo se evalúa sobre las mismas imágenes y las mismas diez clases
 (:data:`src.m2_parts.class_map_10.FINAL_CLASSES`):
 
-- a model trained on the ten classes (Roboflow or Carparts-Seg map) is scored
-  as is;
-- ``car_parts/v2`` (29 classes) has its predictions mapped through
-  :data:`~src.m2_parts.class_map_10.MAP_V2_TO_10`, with NMS within each final
-  class so two merged predictions (front and back door) do not count twice.
-  light is headlights and taillights only: v2's ``fog_light`` and
-  ``indicator_light`` predictions are dropped, as are those annotations.
+- un modelo entrenado con las diez clases (mapa de Roboflow o Carparts-Seg) se
+  evalúa tal cual;
+- ``car_parts/v2`` (29 clases) mapea sus predicciones con
+  :data:`~src.m2_parts.class_map_10.MAP_V2_TO_10`, con NMS dentro de cada clase
+  final para que dos predicciones fusionadas (puerta delantera y trasera) no
+  cuenten doble. light son solo faros y calaveras: se quitan las predicciones
+  ``fog_light`` e ``indicator_light`` de v2 y esas anotaciones.
 
-For each model: box and mask AP@0.5:0.95 and AP50 with a 95% interval, AP of
-each class with its instance count (*poco fiable* under 10) and interval, and
-AP of two groups: ``carparts_seg_sin_etiqueta`` (fender, grille, glass:
-Carparts-Seg labels the first two not at all and glass only as windshield and
-rear window) and ``resto``. Each other model is compared with ``--reference``:
-difference and paired bootstrap interval (same resampled images for every
-model). The verdict is *mejora* / *empeora* only when the interval excludes
-zero; otherwise *no distinguible*.
+Por modelo: AP@0.5:0.95 y AP50 de caja y máscara con intervalo al 95 %, AP por
+clase con su número de instancias (*poco fiable* bajo 10) e intervalo, y AP de
+dos grupos: ``carparts_seg_sin_etiqueta`` (fender, grille, glass: Carparts-Seg no
+etiqueta las dos primeras y glass solo como parabrisas y medallón) y ``resto``.
+Cada modelo se compara con ``--reference``: diferencia e intervalo bootstrap
+pareado (las mismas imágenes remuestreadas para todos). El veredicto es *mejora*
+/ *empeora* solo si el intervalo excluye cero; si no, *no distinguible*.
 
-With ``--dataset roboflow``, any v2 model is also scored on its own 29
-classes, apart, as historical data (not comparable with the ten-class
-numbers).
+Con ``--dataset roboflow``, un modelo v2 también se evalúa en sus 29 clases,
+aparte, como dato histórico (no comparable con las cifras de diez clases).
 
-``--dataset hitl`` scores the Humans in the Loop test split and ``--dataset
-mix`` the Roboflow and HITL test splits together (:data:`HITL_WARNING`: SIFT
-cannot rule out photos of the same vehicle across splits, so it may be
-optimistic). :mod:`src.m2_parts.decide_mix` applies the adoption rule of
-``v3_mix`` to the Roboflow and HITL reports.
+``--dataset hitl`` evalúa el split de prueba de Humans in the Loop y ``--dataset
+mix`` los de Roboflow y HITL juntos (:data:`HITL_WARNING`: SIFT no descarta fotos
+del mismo vehículo entre splits, así que puede ser optimista).
+:mod:`src.m2_parts.decide_mix` aplica la regla de adopción de ``v3_mix`` a los
+reportes de Roboflow y HITL.
 
-``--dataset carparts_seg`` is an **external test** of models trained only on
-Roboflow: the Carparts-Seg test split, restricted to the classes labeled with
-the same criterion as Roboflow (:data:`EXTERNAL_CLASSES`: light, bumper, hood,
-wheel, mirror, trunk; not door, whose mask includes the window there, nor
-glass, labeled only as windshield and rear window). Its images come from 579
-base photos with augmented copies, so the interval is optimistic, and it is
-never used to choose a model. Carparts-Seg does not label fog lights either,
-so a fog light predicted as light counts as a false positive there.
+``--dataset carparts_seg`` es una **prueba externa** de modelos entrenados solo
+con Roboflow: el split de prueba de Carparts-Seg, limitado a las clases
+etiquetadas con el mismo criterio que Roboflow (:data:`EXTERNAL_CLASSES`: light,
+bumper, hood, wheel, mirror, trunk; no door, cuya máscara ahí incluye la
+ventana, ni glass, etiquetado solo como parabrisas y medallón). Sus imágenes
+vienen de 579 fotos base con copias aumentadas, así que el intervalo es
+optimista y nunca se usa para elegir modelo. Carparts-Seg tampoco etiqueta faros
+de niebla, así que uno predicho como light cuenta ahí como falso positivo.
 
-Reuses :func:`src.m2_parts.compare_versions.per_image_eval` and
-:func:`~src.m2_parts.compare_versions.accumulate` (exact against pycocotools,
-with per-image weights for the bootstrap).
+Reutiliza :func:`src.m2_parts.compare_versions.per_image_eval` y
+:func:`~src.m2_parts.compare_versions.accumulate` (exactos frente a
+pycocotools, con pesos por imagen para el bootstrap).
 """
 
 from __future__ import annotations
@@ -79,7 +77,7 @@ HITL_WARNING = ("Test de HITL: puede ser optimista. Las particiones agrupan las 
                 "vehiculo que SIFT encontro (17 pares, 15 a 43 puntos), pero por debajo de 15 puntos "
                 "SIFT no distingue el mismo coche de una coincidencia casual: puede haber fotos del "
                 "mismo vehiculo en train y en test.")
-#: Classes scored in the Carparts-Seg external test (same labeling criterion as Roboflow).
+#: Clases evaluadas en la prueba externa con Carparts-Seg (mismo criterio de etiquetado que Roboflow).
 EXTERNAL_CLASSES = ("light", "bumper", "hood", "wheel", "mirror", "trunk")
 EXTERNAL_GROUPS = {"criterio_compartido": EXTERNAL_CLASSES}
 EXTERNAL_WARNING = ("PRUEBA EXTERNA: test de Carparts-Seg solo en light, bumper, hood, wheel, mirror "
@@ -93,9 +91,9 @@ VAL_WARNING = ("WARNING: the validation split chooses each model's best checkpoi
                "the verdict must be computed on 'test'.")
 
 
-# ------------------------------------------------------------------------ class mapping
+# ------------------------------------------------------------------------ mapeo de clases
 def model_kind(categories: Dict[int, str], class_map) -> str:
-    """``"ten"`` for a model on the ten classes, ``"v2"`` for one on v2's 29 classes."""
+    """``"ten"`` para un modelo de diez clases, ``"v2"`` para uno de las 29 clases de v2."""
     names = set(categories.values())
     if names <= set(FINAL_CLASSES):
         return "ten"
@@ -106,7 +104,7 @@ def model_kind(categories: Dict[int, str], class_map) -> str:
 
 
 def to_ten_classes(detections, categories: Dict[int, str], kind: str, nms_iou: float = 0.5) -> list:
-    """Detections relabeled to the ten final ids (``final_categories`` of the ten-class map)."""
+    """Detecciones reetiquetadas a los diez ids finales (``final_categories`` del mapa de diez clases)."""
     if kind == "ten":
         final_id = {n: i for i, n in final_categories(CLASS_MAP_ROBOFLOW, FINAL_CLASSES).items()}
         return [dict(d, category_id=final_id[categories[d["category_id"]]]) for d in detections]
@@ -114,12 +112,12 @@ def to_ten_classes(detections, categories: Dict[int, str], kind: str, nms_iou: f
                                nms_iou=nms_iou)
 
 
-# ------------------------------------------------------------------------------ metrics
+# ------------------------------------------------------------------------------ métricas
 def metrics(m: dict, cat_names: Dict[int, str], groups: Optional[dict] = None) -> dict:
-    """AP, AP50, AP per class and AP per group from one :func:`accumulate` result.
+    """AP, AP50, AP por clase y AP por grupo a partir de un resultado de :func:`accumulate`.
 
-    A group's AP is the mean AP of its classes that have ground truth (as
-    COCO does for the global mean); ``nan`` if none has.
+    El AP de un grupo es la media del AP de sus clases con referencia (como COCO
+    en la media global); ``nan`` si ninguna tiene.
     """
     per_class = {cat_names[cid]: v["AP"] for cid, v in m["per_class"].items()}
     out = {"AP": m["AP"], "AP50": m["AP50"], "per_class": per_class, "groups": {}}
@@ -131,10 +129,10 @@ def metrics(m: dict, cat_names: Dict[int, str], groups: Optional[dict] = None) -
 
 def bootstrap(evals: Dict[str, object], cat_names: Dict[int, str], n: int, seed: int,
               groups: Optional[dict] = None) -> Dict[str, dict]:
-    """Paired bootstrap by image: the same ``n`` resamples for every entry of ``evals``.
+    """Bootstrap pareado por imagen: los mismos ``n`` remuestreos para cada entrada de ``evals``.
 
-    Returns, per entry, arrays of ``n`` values for AP, AP50, each class and
-    each group (``nan`` where the resample has no ground truth for it).
+    Devuelve, por entrada, arreglos de ``n`` valores de AP, AP50, cada clase y
+    cada grupo (``nan`` donde el remuestreo no tiene referencia).
     """
     img_ids = next(iter(evals.values())).img_ids
     for name, pe in evals.items():
@@ -187,16 +185,16 @@ def _diff_ci(point_a, point_b, samples_a, samples_b) -> dict:
 def build_report(evals: Dict[str, object], gt: dict, cat_names: Dict[int, str], reference: str,
                  n_boot: int, seed: int, split: str, dataset: str, meta: Optional[dict] = None,
                  groups: Optional[dict] = None, warning: Optional[str] = None) -> dict:
-    """Assemble the comparison from per-image evaluations.
+    """Arma la comparación a partir de evaluaciones por imagen.
 
-    Args:
-        evals: ``"<model>/bbox"`` and ``"<model>/segm"`` -> per-image eval, all
-            on the same images and the ten class ids.
-        gt: Ten-class ground truth dict, for instance counts.
-        reference: Model name the others are compared against.
-        cat_names: Only the classes to score (the evals must use these ids).
-        groups: Class groups to average (default :data:`GROUPS`).
-        warning: Extra warning shown first (e.g. :data:`EXTERNAL_WARNING`).
+    Argumentos:
+        evals: ``"<model>/bbox"`` y ``"<model>/segm"`` -> evaluación por imagen,
+            todas sobre las mismas imágenes y los diez ids.
+        gt: Dict de referencia de diez clases, para contar instancias.
+        reference: Nombre del modelo contra el que se comparan los demás.
+        cat_names: Solo las clases a evaluar (las evals deben usar estos ids).
+        groups: Grupos de clases a promediar (por defecto :data:`GROUPS`).
+        warning: Aviso extra que se muestra primero (p. ej. :data:`EXTERNAL_WARNING`).
     """
     groups = GROUPS if groups is None else groups
     point = {k: metrics(accumulate(pe), cat_names, groups) for k, pe in evals.items()}
@@ -380,7 +378,7 @@ def run(args) -> dict:
     if args.dataset == "roboflow":
         hist_ds = build_dataset(MASK_CONFIG, args.split)
         if sorted(hist_ds.coco_image_ids) != img_ids:
-            hist_ds = None  # not the same images: skip the historical row rather than mislead
+            hist_ds = None  # no son las mismas imágenes: se omite la fila histórica para no engañar
 
     evals, hist_evals, meta = {}, {}, {"models": {}, "nms_iou": args.nms_iou}
     for name, path in args.model:

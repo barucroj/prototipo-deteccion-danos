@@ -1,19 +1,19 @@
-"""CLI entrypoint: train the car_parts detector WITH masks (Mask R-CNN).
+"""Punto de entrada CLI: entrena el detector car_parts CON máscaras (Mask R-CNN).
 
-This is the model module M3 needs as input: per image, a list of
-``{part class, score, box, mask}`` whose masks are intersected with each
-damage mask to assign damages to parts.
+Es el modelo que M3 necesita como entrada: por imagen, una lista de
+``{clase de parte, score, caja, máscara}`` cuyas máscaras se cruzan con cada
+máscara de daño para asignar daños a partes.
 
-Usage:
+Uso:
     python -m src.m2_parts.train_masks [--epochs N]
         [--lr-step-size N] [--output DIR] [--seed N] [--no-augment] ...
 
-Same shared trainer as ``train.py`` (boxes only, ``car_parts/v1``); only the
-config differs: ``with_masks=True``, ``arch="mask_rcnn"``, default output
-``models/checkpoints/car_parts/v2`` and ``best_model.pth`` selected by mask
-AP. Run with ``--help`` for the full flag list.
+Mismo entrenador que ``train.py`` (solo cajas, ``car_parts/v1``); solo cambia la
+config: ``with_masks=True``, ``arch="mask_rcnn"``, salida por defecto
+``models/checkpoints/car_parts/v2`` y ``best_model.pth`` elegido por AP de
+máscara. ``--help`` muestra todas las banderas.
 
-Progress while it runs, from another terminal:
+Avance mientras corre, desde otra terminal:
     python -m src.detection_common.watch models/checkpoints/car_parts/v2
 """
 

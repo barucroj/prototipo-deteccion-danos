@@ -1,4 +1,4 @@
-"""Turn a batch evaluation (``src.evaluation``) into what the web interface shows. No Streamlit, no torch."""
+"""Convierte una evaluación por lote (``src.evaluation``) en lo que muestra la interfaz. Sin Streamlit ni torch."""
 
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ from src.app.view import STATE_LABELS, damage_label
 from src.evaluation.metrics import FALSE_STATES, NO_DETECTADO, PREDICTED_STATES, REAL_STATES, pair_outcome
 from src.m4_comparison.damages import NUEVO
 
-#: Evaluation state -> label shown to the user.
+#: Estado de la evaluación -> etiqueta que ve el usuario.
 EVALUATION_LABELS = {**STATE_LABELS, "emparejado_mal": "Mal emparejado", "sin_clasificar": "Sin clasificar",
                      "no_detectado": "No detectado"}
-#: Color of the labeled (ground truth) boxes drawn over the change map, BGR.
+#: Color BGR de las cajas etiquetadas (verdad de referencia) sobre el mapa de cambios.
 GROUND_TRUTH_COLOR = (0, 200, 0)
 
 
@@ -23,7 +23,7 @@ def state_label(state: str) -> str:
 
 
 def matrix_rows(summary: dict) -> List[dict]:
-    """Confusion matrix: one row per real state with damages, plus the false detections."""
+    """Matriz de confusión: una fila por estado real con daños, más las detecciones falsas."""
     rows = []
     for state in REAL_STATES:
         row = summary["matriz"][state]
@@ -35,7 +35,7 @@ def matrix_rows(summary: dict) -> List[dict]:
 
 
 def pair_rows(pairs: List[dict]) -> List[dict]:
-    """One row per pair of the batch."""
+    """Una fila por par del lote."""
     rows = []
     for pair in pairs:
         danos = pair["danos"]
@@ -56,7 +56,7 @@ def pair_rows(pairs: List[dict]) -> List[dict]:
 
 
 def pair_damage_rows(pair: dict) -> List[dict]:
-    """Real damages of one pair, then its false detections."""
+    """Daños reales de un par y luego sus detecciones falsas."""
     rows = []
     for d in pair["danos"]:
         rows.append({"Daño": d["id"], "Tipo real": damage_label(d["tipo"]),
@@ -73,10 +73,10 @@ def pair_damage_rows(pair: dict) -> List[dict]:
 
 
 def draw_ground_truth(image_bgr: np.ndarray, pair: dict, side: str = "B") -> np.ndarray:
-    """Copy of ``image_bgr`` with the labeled boxes of ``side`` (``"A"`` or ``"B"``) in green.
+    """Copia de ``image_bgr`` con las cajas etiquetadas de ``side`` (``"A"`` o ``"B"``) en verde.
 
-    The image must be at the labeled resolution: M1 keeps the original size,
-    so the change map and the annotated images saved by the evaluation are.
+    La imagen debe estar a la resolución etiquetada. M1 conserva el tamaño
+    original, así que el mapa de cambios y las imágenes anotadas lo cumplen.
     """
     canvas = image_bgr.copy()
     thickness = max(2, int(round(max(canvas.shape[:2]) / 400)))

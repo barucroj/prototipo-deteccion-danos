@@ -1,9 +1,10 @@
-"""Draw the change map of a pair on image B (thesis module M4).
+"""Dibuja el mapa de cambios de un par sobre la imagen B (módulo M4 de la tesis).
 
-State is shown by shape as well as color, so the map still reads in grayscale:
-a new damage has a strong fill and a thick box, a preexisting one a faint fill
-and a thin box, and a not visible one only a dashed box at its expected place,
-since it has no pixels in B. A forced comparison carries a warning on the map.
+El estado se distingue por forma además de color, así el mapa se lee en escala de
+grises: un daño nuevo tiene relleno fuerte y caja gruesa, uno preexistente
+relleno tenue y caja delgada, y uno no visible solo una caja punteada en su lugar
+esperado, pues no tiene píxeles en B. Una comparación forzada lleva un aviso en
+el mapa.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import numpy as np
 from src.detection_common.visualize import put_label
 from src.m4_comparison.damages import NO_VISIBLE, NUEVO, PREEXISTENTE
 
-#: BGR color per state.
+#: Color BGR por estado.
 STATE_COLORS = {NUEVO: (40, 40, 230), PREEXISTENTE: (0, 190, 255), NO_VISIBLE: (230, 150, 40)}
 STATE_TEXT = {NUEVO: "NUEVO", PREEXISTENTE: "PREEXISTENTE", NO_VISIBLE: "NO VISIBLE"}
 SUMMARY_KEYS = {NUEVO: "nuevos", PREEXISTENTE: "preexistentes", NO_VISIBLE: "no_visibles"}
@@ -41,13 +42,13 @@ def _fill(canvas, mask, color, alpha: float) -> None:
 
 def draw_change_map(image_b: np.ndarray, report: dict,
                     masks_b: Optional[Mapping[str, np.ndarray]] = None) -> np.ndarray:
-    """Return a copy of ``image_b`` with every damage of the M4 report drawn.
+    """Devuelve una copia de ``image_b`` con cada daño del reporte M4 dibujado.
 
-    Args:
-        image_b: The BGR image B.
-        report: M4 report from :func:`src.m4_comparison.report.build_report`.
-        masks_b: Boolean mask per damage id of B. A damage without one gets
-            only its box.
+    Argumentos:
+        image_b: La imagen B en BGR.
+        report: Reporte M4 de :func:`src.m4_comparison.report.build_report`.
+        masks_b: Máscara booleana por id de daño de B. Un daño sin máscara solo
+            recibe su caja.
     """
     canvas = image_b.copy()
     height, width = canvas.shape[:2]
@@ -55,7 +56,7 @@ def draw_change_map(image_b: np.ndarray, report: dict,
     line = max(2, int(round(scale * 2)))
     masks_b = masks_b or {}
 
-    # New damages last, so they stay on top of everything else.
+    # Los daños nuevos al final, para que queden encima de todo.
     order = sorted(report["danos"], key=lambda d: d["estado"] == NUEVO)
     for dano in order:
         mask = masks_b.get(dano["id_b"])

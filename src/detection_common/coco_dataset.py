@@ -1,24 +1,20 @@
-"""Dataset-agnostic COCO-style detection dataset.
+"""Dataset de detección estilo COCO, independiente del dataset concreto.
 
-Wraps any COCO ``instances`` JSON as a ``torch.utils.data.Dataset`` yielding
-``(image_tensor, target_dict)`` in the format ``torchvision.models.detection``
-expects. Used for both detectors in this project (see
-:mod:`src.m2_parts.config` and :mod:`src.m3_damage.detector.config`),
-which differ only in folder layout and which category ids are real classes.
+Envuelve cualquier JSON ``instances`` de COCO como ``torch.utils.data.Dataset``
+que entrega ``(image_tensor, target_dict)`` en el formato de
+``torchvision.models.detection``. Lo usan ambos detectores (ver
+:mod:`src.m2_parts.config` y :mod:`src.m3_damage.detector.config`).
 
-Category ids are used **as-is** as model class ids, with 0 reserved for
-background per the torchvision convention, so ``num_classes = max(id) + 1``.
-That works because both datasets happen to have contiguous ids starting at 1
-(car-parts 1-47 after dropping the Roboflow root category 0; CarDD 1-6).
+Los ids de categoría se usan **tal cual** como ids de clase, con 0 reservado al
+fondo, así que ``num_classes = max(id) + 1``. Funciona porque ambos datasets
+tienen ids contiguos desde 1 (car-parts 1-47 sin la categoría raíz 0; CarDD 1-6).
 
-Optionally a ``class_map`` (original name -> final name, or ``None`` to
-discard) rewrites the categories on load: see :func:`apply_class_map`. Final
-ids are the final names sorted alphabetically -> 1..N, so they are contiguous
-by construction.
+Un ``class_map`` opcional (nombre original -> nombre final, o ``None`` para
+descartar) reescribe las categorías al cargar: ver :func:`apply_class_map`. Los
+ids finales son los nombres finales en orden alfabético -> 1..N, contiguos.
 
-Instance masks are rasterized from the source polygons with ``cv2.fillPoly``,
-which is exact for polygon segmentations and keeps this module free of a
-``pycocotools`` dependency. RLE segmentations are not supported and raise.
+Las máscaras se rasterizan de los polígonos con ``cv2.fillPoly``, sin depender
+de ``pycocotools``. Las segmentaciones RLE no se admiten y lanzan error.
 """
 
 from __future__ import annotations
@@ -35,23 +31,23 @@ from PIL import Image
 from torch.utils.data import Dataset
 from torchvision.transforms import functional as F
 
-try:  # cv2 is only needed when with_masks=True
+try:  # cv2 solo hace falta con with_masks=True
     import cv2
 except ImportError:  # pragma: no cover
     cv2 = None
 
 
 def polygons_to_mask(segmentation, height: int, width: int) -> np.ndarray:
-    """Rasterize one annotation's polygon segmentation to a uint8 {0,1} mask.
+    """Rasteriza la segmentación poligonal de una anotación a una máscara uint8 {0,1}.
 
-    Args:
-        segmentation: COCO ``segmentation`` field: a list of polygons, each a
-            flat ``[x0, y0, x1, y1, ...]`` list.
-        height, width: Size of the image the polygons are in.
+    Argumentos:
+        segmentation: Campo ``segmentation`` de COCO: lista de polígonos, cada
+            uno una lista plana ``[x0, y0, x1, y1, ...]``.
+        height, width: Tamaño de la imagen de los polígonos.
 
-    Raises:
-        TypeError: If given an RLE segmentation (a dict), which needs
-            ``pycocotools`` to decode.
+    Lanza:
+        TypeError: Si recibe una segmentación RLE (un dict), que requiere
+            ``pycocotools``.
     """
     if isinstance(segmentation, dict):
         raise TypeError(
@@ -63,7 +59,7 @@ def polygons_to_mask(segmentation, height: int, width: int) -> np.ndarray:
 
     mask = np.zeros((height, width), dtype=np.uint8)
     for polygon in segmentation:
-        if len(polygon) < 6:  # fewer than 3 points -> no area
+        if len(polygon) < 6:  # menos de 3 puntos -> sin área
             continue
         points = np.asarray(polygon, dtype=np.float64).reshape(-1, 2)
         cv2.fillPoly(mask, [np.round(points).astype(np.int32)], 1)
@@ -72,15 +68,14 @@ def polygons_to_mask(segmentation, height: int, width: int) -> np.ndarray:
 
 def final_categories(class_map: Mapping[str, Optional[str]],
                      final_classes: Optional[Iterable[str]] = None) -> Dict[int, str]:
-    """``{final_id: final_name}``: the final names, sorted, as ids 1..N.
+    """``{final_id: final_name}``: los nombres finales, ordenados, con ids 1..N.
 
-    Args:
-        final_classes: Forces the final class set. Without it the classes are
-            the non-None targets of ``class_map``; with it they are exactly
-            these names, so a dataset that has no examples of some of them
-            (Carparts-Seg labels neither fender nor grille) still gets the same
-            ids as one that has them all. Every non-None target must be one of
-            them.
+    Argumentos:
+        final_classes: Fija el conjunto de clases finales. Sin él, las clases son
+            los destinos no None de ``class_map``; con él son exactamente estos
+            nombres, así un dataset sin ejemplos de alguna (Carparts-Seg no
+            etiqueta salpicadera ni parrilla) recibe los mismos ids. Cada destino
+            no None debe estar entre ellos.
     """
     targets = {name for name in class_map.values() if name is not None}
     if final_classes is None:
@@ -96,22 +91,21 @@ def final_categories(class_map: Mapping[str, Optional[str]],
 def apply_class_map(coco: dict, class_map: Mapping[str, Optional[str]],
                     exclude_category_ids: Iterable[int] = (),
                     final_classes: Optional[Iterable[str]] = None) -> Tuple[dict, dict]:
-    """Rewrite a COCO dict's categories through ``class_map``.
+    """Reescribe las categorías de un dict COCO con ``class_map``.
 
-    Categories in ``exclude_category_ids`` are removed first (as without a
-    map). Every remaining category name must be a key of ``class_map`` and
-    every key must be a category of the file, so a typo raises instead of
-    silently dropping or keeping a class. Annotations of classes mapped to
-    ``None`` are removed; merged classes share one final id. ``final_classes``
-    fixes the final ids (see :func:`final_categories`).
+    Primero se quitan las categorías de ``exclude_category_ids``. Cada categoría
+    restante debe ser clave de ``class_map`` y cada clave una categoría del
+    archivo, así un error de dedo falla en vez de perder o conservar una clase.
+    Se quitan las anotaciones de clases mapeadas a ``None``; las clases fusionadas
+    comparten id. ``final_classes`` fija los ids finales (ver :func:`final_categories`).
 
-    Returns:
-        ``(new_coco, stats)``. ``new_coco`` is a copy with final
-        ``categories`` and remapped ``annotations`` (images unchanged), usable
-        as COCOeval ground truth. ``stats`` counts what the map changed:
-        ``instances_discarded`` per original class, ``instances_per_final_class``,
-        ``images_emptied`` (had annotations before the map, none after) and
-        ``images_without_annotations`` (already empty in the source file).
+    Devuelve:
+        ``(new_coco, stats)``. ``new_coco`` es una copia con ``categories`` finales
+        y ``annotations`` remapeadas (imágenes iguales), útil como verdad de
+        referencia en COCOeval. ``stats`` cuenta lo que cambió el mapa:
+        ``instances_discarded`` por clase original, ``instances_per_final_class``,
+        ``images_emptied`` (con anotaciones antes, sin ellas después) e
+        ``images_without_annotations`` (ya vacías en el origen).
     """
     excluded = set(exclude_category_ids)
     original = {c["id"]: c["name"] for c in coco["categories"] if c["id"] not in excluded}
@@ -159,34 +153,32 @@ def apply_class_map(coco: dict, class_map: Mapping[str, Optional[str]],
 
 
 class CocoDetectionDataset(Dataset):
-    """One split of a COCO-annotated detection dataset.
+    """Un split de un dataset de detección anotado en COCO.
 
-    Args:
-        images_dir: Folder containing the split's image files.
-        ann_json_path: Path to that split's COCO ``instances`` JSON.
-        skip_empty: If True (default), images with no usable bounding-box
-            annotations are dropped rather than yielded with an empty target,
-            since Faster R-CNN training is more stable when every batch
-            element has at least one positive example.
-        with_masks: If True, also yield a ``masks`` tensor of shape
-            ``(N, H, W)`` rasterized from the polygons, as Mask R-CNN needs.
-        exclude_category_ids: Category ids to drop from ``categories`` (and
-            from the class-count calculation) because they are not real
-            foreground classes.
-        transforms: Optional callable ``(image, target) -> (image, target)``
-            applied after loading, for augmentation.
-        class_map: Optional original-name -> final-name (or ``None``) table,
-            applied on load via :func:`apply_class_map`. Images left without
-            annotations by it are handled like empty images (dropped when
-            ``skip_empty``); ``class_map_stats`` reports how many.
-        final_classes: Optional fixed set of final class names (only with
-            ``class_map``); see :func:`final_categories`.
+    Argumentos:
+        images_dir: Carpeta con las imágenes del split.
+        ann_json_path: Ruta al JSON ``instances`` de COCO del split.
+        skip_empty: Si es True (por defecto), descarta imágenes sin cajas útiles
+            en vez de entregarlas vacías; Faster R-CNN entrena más estable si cada
+            elemento del lote tiene al menos un positivo.
+        with_masks: Si es True, entrega también ``masks`` de forma ``(N, H, W)``
+            rasterizadas de los polígonos, como requiere Mask R-CNN.
+        exclude_category_ids: Ids de categoría que no son clases reales y se
+            quitan de ``categories`` y del conteo de clases.
+        transforms: Función opcional ``(image, target) -> (image, target)``
+            aplicada al cargar, para aumentación.
+        class_map: Tabla opcional nombre original -> nombre final (o ``None``),
+            aplicada al cargar con :func:`apply_class_map`. Las imágenes que
+            quedan sin anotaciones se tratan como vacías; ``class_map_stats``
+            dice cuántas.
+        final_classes: Conjunto fijo opcional de clases finales (solo con
+            ``class_map``); ver :func:`final_categories`.
 
-    Attributes:
-        coco_gt: The (possibly remapped) COCO dict. Use it, not the JSON on
-            disk, as COCOeval ground truth: with a class map the file's
-            category ids no longer match the model's.
-        class_map_stats: :func:`apply_class_map` stats, or ``None``.
+    Atributos:
+        coco_gt: El dict COCO (quizá remapeado). Úsalo como verdad de referencia
+            en COCOeval, no el JSON en disco: con un mapa de clases los ids del
+            archivo ya no coinciden con los del modelo.
+        class_map_stats: Estadísticas de :func:`apply_class_map`, o ``None``.
     """
 
     def __init__(
@@ -220,7 +212,7 @@ class CocoDetectionDataset(Dataset):
         }
         if not self.categories:
             raise ValueError(f"{ann_json_path}: no categories left after exclusions")
-        self.num_classes = max(self.categories) + 1  # +1 for background class 0
+        self.num_classes = max(self.categories) + 1  # +1 por la clase de fondo 0
 
         anns_by_image_id = defaultdict(list)
         for ann in coco["annotations"]:
@@ -243,10 +235,10 @@ class CocoDetectionDataset(Dataset):
 
     @property
     def coco_image_ids(self):
-        """The source COCO image ids of the samples that survived filtering.
+        """Ids de imagen COCO de origen de las muestras que pasaron el filtro.
 
-        ``COCOeval`` is restricted to these so a capped or empty-filtered split
-        is not scored against images that were never run through the model.
+        ``COCOeval`` se limita a ellos, así un split recortado o filtrado no se
+        evalúa contra imágenes que nunca pasaron por el modelo.
         """
         return [sample[0] for sample in self.samples]
 
@@ -268,8 +260,8 @@ class CocoDetectionDataset(Dataset):
         target = {
             "boxes": torch.as_tensor(boxes, dtype=torch.float32).reshape(-1, 4),
             "labels": torch.as_tensor(labels, dtype=torch.int64),
-            # The source COCO image id, not the position in this dataset, so
-            # predictions can be scored against the original annotation file.
+            # El id de imagen COCO de origen, no la posición en este dataset, para
+            # poder evaluar las predicciones contra el archivo de anotaciones original.
             "image_id": image_id,
             "area": torch.as_tensor(areas, dtype=torch.float32),
             "iscrowd": torch.as_tensor(iscrowd, dtype=torch.int64),
@@ -285,11 +277,11 @@ class CocoDetectionDataset(Dataset):
 
 def build_dataset(cfg, split: str, data_root: str = None, use_class_map: bool = True,
                   **kwargs) -> CocoDetectionDataset:
-    """Construct the dataset for one split of a :class:`DetectorConfig`.
+    """Construye el dataset de un split de un :class:`DetectorConfig`.
 
-    Args:
-        use_class_map: Apply ``cfg.class_map`` (if the config has one). False
-            loads the original categories, e.g. to reproduce ``car_parts/v1``.
+    Argumentos:
+        use_class_map: Aplica ``cfg.class_map`` (si existe). False carga las
+            categorías originales, p. ej. para reproducir ``car_parts/v1``.
     """
     images_dir, ann_path = cfg.split_paths(split, data_root)
     return CocoDetectionDataset(
@@ -304,5 +296,5 @@ def build_dataset(cfg, split: str, data_root: str = None, use_class_map: bool = 
 
 
 def collate_fn(batch):
-    """Batches (image, target) pairs of possibly-different object counts."""
+    """Agrupa pares (imagen, target) con distinto número de objetos."""
     return tuple(zip(*batch))

@@ -1,18 +1,17 @@
-"""Detector architectures, built via transfer learning from COCO weights.
+"""Arquitecturas de detección, por transferencia de aprendizaje desde pesos COCO.
 
-Two architectures are available, both on a ResNet50-FPN v2 backbone:
+Hay dos, ambas sobre un backbone ResNet50-FPN v2:
 
-- ``faster_rcnn`` — boxes only. Used by ``car_parts/v1`` (``car_parts.config.CONFIG``),
-  kept so that model stays reproducible.
-- ``mask_rcnn`` — boxes + per-instance masks. Used by the damage detector (a
-  scratch is long, thin and usually diagonal, so its box is mostly background)
-  and by ``car_parts/v2`` (``car_parts.config.MASK_CONFIG``), because M3 assigns
-  each damage to a part by intersecting their masks.
+- ``faster_rcnn``: solo cajas. La usa ``car_parts/v1`` (``car_parts.config.CONFIG``);
+  se conserva para que ese modelo siga siendo reproducible.
+- ``mask_rcnn``: cajas y máscaras por instancia. La usa el detector de daños (un
+  rayón es largo, delgado y diagonal, así que su caja es casi todo fondo) y
+  ``car_parts/v2`` (``car_parts.config.MASK_CONFIG``), porque M3 asigna cada daño
+  a una parte cruzando sus máscaras.
 
-Both start from COCO-pretrained weights and have their prediction heads
-replaced to match this project's class counts. With only hundreds (car parts)
-to a few thousand (CarDD) training images, fine-tuning a pretrained backbone
-is what makes either of these workable at all.
+Ambas parten de pesos preentrenados en COCO con las cabezas ajustadas al número
+de clases. Con cientos o pocos miles de imágenes, afinar un backbone preentrenado
+es lo que las hace viables.
 """
 
 from __future__ import annotations
@@ -29,12 +28,12 @@ from torchvision.models.detection.mask_rcnn import MaskRCNNPredictor
 
 ARCHITECTURES = ("faster_rcnn", "mask_rcnn")
 
-#: Hidden channel width of the replacement mask head (torchvision's default).
+#: Ancho de canales ocultos de la cabeza de máscara de reemplazo (el de torchvision).
 MASK_PREDICTOR_HIDDEN_DIM = 256
 
 
 def build_faster_rcnn(num_classes: int, pretrained: bool = True):
-    """Faster R-CNN ResNet50-FPN v2 with its box head resized to ``num_classes``."""
+    """Faster R-CNN ResNet50-FPN v2 con su cabeza de cajas ajustada a ``num_classes``."""
     weights = FasterRCNN_ResNet50_FPN_V2_Weights.DEFAULT if pretrained else None
     model = fasterrcnn_resnet50_fpn_v2(weights=weights)
 
@@ -44,7 +43,7 @@ def build_faster_rcnn(num_classes: int, pretrained: bool = True):
 
 
 def build_mask_rcnn(num_classes: int, pretrained: bool = True):
-    """Mask R-CNN ResNet50-FPN v2 with both box and mask heads resized."""
+    """Mask R-CNN ResNet50-FPN v2 con las cabezas de cajas y de máscaras ajustadas."""
     weights = MaskRCNN_ResNet50_FPN_V2_Weights.DEFAULT if pretrained else None
     model = maskrcnn_resnet50_fpn_v2(weights=weights)
 
@@ -59,14 +58,14 @@ def build_mask_rcnn(num_classes: int, pretrained: bool = True):
 
 
 def set_input_size(model, min_size=None, max_size=None) -> tuple:
-    """Change the size ``GeneralizedRCNNTransform`` resizes every image to.
+    """Cambia el tamaño al que ``GeneralizedRCNNTransform`` lleva cada imagen.
 
-    torchvision defaults to a short side of 800 px capped at a long side of
-    1333, so a 1920x1080 image reaches the network as ~1333x750. Larger values
-    keep more detail (thin scratches) at the cost of GPU memory and time.
+    torchvision usa por defecto un lado corto de 800 px con lado largo máximo de
+    1333, así una imagen de 1920x1080 llega a ~1333x750. Valores mayores conservan
+    más detalle (rayones finos) a costa de memoria GPU y tiempo.
 
-    Returns:
-        ``(min_size, max_size)`` actually in use.
+    Devuelve:
+        ``(min_size, max_size)`` en uso.
     """
     if min_size is not None:
         model.transform.min_size = (int(min_size),)
@@ -76,19 +75,18 @@ def set_input_size(model, min_size=None, max_size=None) -> tuple:
 
 
 def build_model(num_classes: int, arch: str = "faster_rcnn", pretrained: bool = True):
-    """Build a detector for ``num_classes`` classes (background included).
+    """Construye un detector de ``num_classes`` clases (fondo incluido).
 
-    Args:
-        num_classes: Total classes the heads should predict, background
-            included (48 for 47 car parts, 7 for 6 CarDD damage types).
-        arch: One of :data:`ARCHITECTURES`.
-        pretrained: If True, start from COCO-pretrained weights and then
-            replace the heads. If False, use a randomly initialized backbone —
-            only useful for fast structural tests and for reloading a
-            checkpoint whose weights are about to be overwritten anyway.
+    Argumentos:
+        num_classes: Clases totales, fondo incluido (48 para 47 partes, 7 para
+            los 6 daños de CarDD).
+        arch: Una de :data:`ARCHITECTURES`.
+        pretrained: Si es True, parte de pesos COCO y reemplaza las cabezas. Si es
+            False, backbone aleatorio: solo útil en pruebas rápidas o al cargar un
+            checkpoint que va a sobrescribir los pesos.
 
-    Returns:
-        A ``torchvision`` detection model.
+    Devuelve:
+        Un modelo de detección de ``torchvision``.
     """
     if arch == "faster_rcnn":
         return build_faster_rcnn(num_classes, pretrained)
@@ -98,17 +96,17 @@ def build_model(num_classes: int, arch: str = "faster_rcnn", pretrained: bool = 
 
 
 def freeze_batchnorm_stats(model) -> int:
-    """Put every ``nn.BatchNorm2d`` in eval mode so its running stats stop updating.
+    """Pone cada ``nn.BatchNorm2d`` en modo eval para que sus estadísticas dejen de actualizarse.
 
-    The v2 R-CNNs use plain ``nn.BatchNorm2d`` (69 layers in Mask R-CNN), not
-    ``FrozenBatchNorm2d``, so in ``model.train()`` their running mean/var are
-    re-estimated from each batch of 2 images — including in ``conv1``/``layer1``,
-    whose weights are frozen. This keeps the COCO-pretrained statistics instead.
-    The affine weight/bias of trainable layers still learn. ``model.train()``
-    undoes this, so call it after every ``model.train()``.
+    Las R-CNN v2 usan ``nn.BatchNorm2d`` normal (69 capas en Mask R-CNN), no
+    ``FrozenBatchNorm2d``; con ``model.train()`` su media y varianza se reestiman
+    con lotes de 2 imágenes, incluso en ``conv1``/``layer1``, cuyos pesos están
+    congelados. Así se conservan las estadísticas de COCO. Los pesos afines de
+    las capas entrenables siguen aprendiendo. ``model.train()`` deshace esto, así
+    que hay que llamarla después de cada ``model.train()``.
 
-    Returns:
-        The number of BatchNorm2d layers switched to eval.
+    Devuelve:
+        El número de capas BatchNorm2d pasadas a eval.
     """
     count = 0
     for module in model.modules():

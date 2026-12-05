@@ -1,23 +1,20 @@
-"""Run auditing for the shared trainer: a live status file, a log and a run record.
+"""Auditoría del entrenamiento: archivo de estado en vivo, log y registro de la corrida.
 
-A training run can take hours and is usually launched in the background, so
-the console alone is not enough to know where it is. Every run writes three
-extra files next to its checkpoints:
+Una corrida puede tardar horas y suele lanzarse en segundo plano, así que la
+consola no basta. Cada corrida escribe tres archivos junto a sus checkpoints:
 
-- ``run_info.json`` — written once at start: CLI args, dataset config, git
-  commit (and whether the tree was dirty), library versions, GPU, seed,
-  dataset sizes and per-class instance counts. Enough to reproduce or
-  explain the run later.
-- ``status.json`` — rewritten every few seconds: phase (train/eval), epoch,
-  batch, % of the epoch and of the whole run, current/mean loss per
-  component, LR, GPU memory, elapsed time, ETAs and the best epoch so far.
-  Read it with ``python -m src.detection_common.watch <output_dir>``.
-- ``train.log`` — timestamped copy of every message the trainer prints
-  (tqdm bars stay console-only), plus the final state or the traceback.
+- ``run_info.json``: se escribe al inicio. Argumentos, config del dataset, commit
+  de git (y si había cambios), versiones, GPU, semilla, tamaños del dataset e
+  instancias por clase. Basta para reproducir o explicar la corrida.
+- ``status.json``: se reescribe cada pocos segundos. Fase, época, lote, avance,
+  pérdidas, LR, memoria GPU, tiempos, ETA y mejor época. Se lee con
+  ``python -m src.detection_common.watch <output_dir>``.
+- ``train.log``: copia con hora de cada mensaje del entrenador (las barras tqdm
+  solo van a consola), más el estado final o el traceback.
 
-``status.json`` is written atomically (temp file + ``os.replace``) so a reader
-never sees half a file; if a reader happens to hold it open on Windows the
-write is skipped and retried on the next update instead of failing training.
+``status.json`` se escribe de forma atómica (temporal + ``os.replace``). Si en
+Windows un lector lo tiene abierto, se omite la escritura y se reintenta después
+en vez de fallar el entrenamiento.
 """
 
 from __future__ import annotations
@@ -36,7 +33,7 @@ import torch
 STATUS_FILE = "status.json"
 RUN_INFO_FILE = "run_info.json"
 LOG_FILE = "train.log"
-#: One JSON line per training batch: epoch, batch, global step, loss and its terms, LR, time.
+#: Una línea JSON por lote de entrenamiento: época, lote, paso global, pérdida y sus términos, LR, tiempo.
 BATCHES_FILE = "batches.jsonl"
 
 
@@ -56,12 +53,12 @@ def _write_json_atomic(path: str, data) -> bool:
         os.replace(tmp_path, path)
         return True
     except PermissionError:
-        # A reader has the file open (Windows); the next update will catch up.
+        # Un lector tiene el archivo abierto (Windows); la siguiente actualización lo alcanza.
         return False
 
 
 def git_info(repo_dir: str = ".") -> dict:
-    """Current commit and whether tracked files have uncommitted changes."""
+    """Commit actual y si hay cambios sin confirmar en archivos rastreados."""
     def run(*cmd):
         return subprocess.run(["git", *cmd], cwd=repo_dir, capture_output=True,
                               text=True, timeout=10).stdout.strip()
@@ -97,7 +94,7 @@ def environment_info(device) -> dict:
 
 
 def dataset_summary(dataset) -> dict:
-    """Image count, instance count and per-class instance counts of a split."""
+    """Número de imágenes, de instancias y de instancias por clase de un split."""
     counts = Counter()
     for sample in dataset.samples:
         for ann in sample[4]:
@@ -115,19 +112,19 @@ def dataset_summary(dataset) -> dict:
 
 
 class RunAuditor:
-    """Tracks one training run and mirrors its state to disk.
+    """Sigue una corrida de entrenamiento y refleja su estado en disco.
 
-    The trainer calls :meth:`start_epoch`, then :meth:`start_phase` for
-    ``"train"`` and (on evaluation epochs) ``"eval"``, :meth:`on_batch` from
-    inside each loop, :meth:`end_epoch` with the epoch record, and finally
+    El entrenador llama :meth:`start_epoch`, luego :meth:`start_phase` con
+    ``"train"`` y (en épocas de evaluación) ``"eval"``, :meth:`on_batch` dentro
+    de cada ciclo, :meth:`end_epoch` con el registro de la época y al final
     :meth:`finish`.
 
-    Args:
-        output_dir: The run's checkpoint folder.
-        total_epochs: Epochs the run was asked for.
-        update_every_s: Minimum seconds between ``status.json`` rewrites
-            during a loop (phase changes and epoch ends always write).
-        clock: Injectable time source, for tests.
+    Argumentos:
+        output_dir: Carpeta de checkpoints de la corrida.
+        total_epochs: Épocas pedidas.
+        update_every_s: Segundos mínimos entre reescrituras de ``status.json``
+            dentro de un ciclo (cambios de fase y fin de época siempre escriben).
+        clock: Fuente de tiempo inyectable, para pruebas.
     """
 
     def __init__(self, output_dir: str, total_epochs: int, update_every_s: float = 2.0,
@@ -169,9 +166,9 @@ class RunAuditor:
         self.optimizer = None
         self.device = None
 
-    # ---------------------------------------------------------------- logging
+    # ---------------------------------------------------------------- registro
     def log(self, message: str = "") -> None:
-        """Print ``message`` and append it, timestamped, to ``train.log``."""
+        """Imprime ``message`` y lo agrega con hora a ``train.log``."""
         print(message)
         stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with open(self.log_path, "a", encoding="utf-8") as f:
@@ -184,14 +181,14 @@ class RunAuditor:
         _write_json_atomic(os.path.join(self.output_dir, RUN_INFO_FILE), info)
 
     def update_run_info(self, extra: dict) -> None:
-        """Add keys to the ``run_info.json`` already written (e.g. what is only known later)."""
+        """Agrega claves al ``run_info.json`` ya escrito (p. ej. datos que se conocen después)."""
         path = os.path.join(self.output_dir, RUN_INFO_FILE)
         with open(path, encoding="utf-8") as f:
             info = json.load(f)
         info.update(extra)
         _write_json_atomic(path, info)
 
-    # --------------------------------------------------------------- tracking
+    # --------------------------------------------------------------- seguimiento
     def configure(self, detector: str, select_by: str, n_train_batches: int,
                   n_val_batches: int, optimizer=None, device=None) -> None:
         self.detector = detector
@@ -220,7 +217,7 @@ class RunAuditor:
         self.write_status(force=True)
 
     def on_batch(self, batch_index: int, loss=None, loss_components=None) -> None:
-        """Called after each batch; ``batch_index`` is 0-based."""
+        """Se llama tras cada lote; ``batch_index`` empieza en 0."""
         self.batch = batch_index + 1
         if loss is not None:
             if math.isfinite(loss):
@@ -238,7 +235,7 @@ class RunAuditor:
         self.write_status()
 
     def _log_batch(self, loss, loss_components) -> None:
-        """Append the batch to ``batches.jsonl`` (non-finite losses as ``null``)."""
+        """Agrega el lote a ``batches.jsonl`` (pérdidas no finitas como ``null``)."""
         self.global_step += 1
 
         def clean(value):
@@ -270,9 +267,9 @@ class RunAuditor:
             return round(torch.cuda.max_memory_allocated(self.device) / 1024 ** 3, 3)
         return None
 
-    # --------------------------------------------------------------- progress
+    # --------------------------------------------------------------- progreso
     def _train_share(self) -> float:
-        """Fraction of this epoch's batches that are training (vs. evaluation)."""
+        """Fracción de los lotes de esta época que son de entrenamiento (vs. evaluación)."""
         if not self.eval_this_epoch:
             return 1.0
         total = self.n_train_batches + self.n_val_batches
@@ -293,7 +290,7 @@ class RunAuditor:
         return min(1.0, (self.epoch - 1 + self.epoch_fraction()) / self.total_epochs)
 
     def eta_epoch_s(self):
-        """Seconds left in the current epoch, from the current phase's batch rate."""
+        """Segundos restantes de la época, según la tasa de lotes de la fase actual."""
         if self.phase in ("epoch_done", "done"):
             return 0.0
         if self.phase not in ("train", "eval") or self.batch == 0:
@@ -301,7 +298,7 @@ class RunAuditor:
         rate = (self.clock() - self.phase_start) / self.batch
         left = (self.total_batches - self.batch) * rate
         if self.phase == "train" and self.eval_this_epoch:
-            # Eval runs at roughly training speed or faster; the rate is an upper bound.
+            # La evaluación va a la velocidad del entrenamiento o más rápido; la tasa es una cota superior.
             left += self.n_val_batches * rate
         return left
 
@@ -320,7 +317,7 @@ class RunAuditor:
             per_epoch = elapsed / frac if frac > 0 else None
         return None if per_epoch is None else epoch_left + remaining_epochs * per_epoch
 
-    # ----------------------------------------------------------------- output
+    # ----------------------------------------------------------------- salida
     def status(self, state: str = "running", error: str = None) -> dict:
         now = self.clock()
         eta_total = self.eta_total_s() if state == "running" else 0.0
@@ -365,7 +362,7 @@ class RunAuditor:
             self._last_write = now
 
     def finish(self, state: str, error: str = None) -> None:
-        """``state`` is ``"completed"``, ``"interrupted"`` or ``"failed"``."""
+        """``state`` es ``"completed"``, ``"interrupted"`` o ``"failed"``."""
         if state == "completed":
             self.phase = "done"
         self.write_status(force=True, state=state, error=error)

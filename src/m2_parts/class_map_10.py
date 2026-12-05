@@ -1,41 +1,40 @@
-"""Ten-class part maps for ``car_parts/v3_10c`` (by original name, not by id).
+"""Mapas de partes a diez clases para ``car_parts/v3_10c`` (por nombre original, no por id).
 
-Final classes: bumper, door, glass, light, fender, hood, trunk, mirror, wheel,
-grille. Left/right, front/back and every kind of glass and light are merged:
-the system only gets front, side and rear photos, and M3 only needs to know
-which part a damage falls on. Small parts (handle, emblem, fuel cover) and
-accessories (roof, roof rack, steps) are discarded (``None``).
+Clases finales: bumper, door, glass, light, fender, hood, trunk, mirror, wheel,
+grille. Se fusionan izquierda/derecha, frente/atrás y todo tipo de cristal y luz:
+el sistema solo recibe fotos de frente, lado y atrás, y M3 solo necesita saber en
+qué parte cae un daño. Las partes pequeñas (manija, emblema, tapa de gasolina) y
+los accesorios (techo, portaequipaje, estribos) se descartan (``None``).
 
-Final ids are given by :func:`src.detection_common.coco_dataset.final_categories`
-(final names sorted alphabetically -> 1..10, 0 = background), as for the
-29-class map, so they do **not** follow the order listed above.
+Los ids finales los da :func:`src.detection_common.coco_dataset.final_categories`
+(nombres finales en orden alfabético -> 1..10, 0 = fondo), como en el mapa de 29
+clases, así que **no** siguen el orden de arriba.
 
-:data:`CLASS_MAP_ROBOFLOW` covers the 47 Roboflow Car-Parts classes. Closed on
-2026-11-06 after the visual sample (``models/checkpoints/car_parts/_muestra_clases_10c``):
-``windshield`` is discarded (in Roboflow it labels the wipers; the glass is
-``front_glass``) and ``front_mirror`` is discarded.
+:data:`CLASS_MAP_ROBOFLOW` cubre las 47 clases de Car-Parts de Roboflow. Cerrado
+el 2026-11-06 tras la muestra visual (``models/checkpoints/car_parts/_muestra_clases_10c``):
+``windshield`` se descarta (en Roboflow etiqueta los limpiadores; el cristal es
+``front_glass``) y ``front_mirror`` se descarta.
 
-**light = headlights and taillights only** (decided 2026-11-06, to mix with
-the Humans in the Loop images, which label neither fog lights nor
-indicators): every fog light (``left_fog_light``, ``right_fog_lights``,
-``fog_lights``) and ``indicator_light`` go to ``None``, here and therefore in
-:data:`MAP_V2_TO_10`. ``back_light`` is also ``None``: the visual sample shows
-a bumper reflector or the rear window, not a taillight (``car_parts/v2`` had
-discarded it for the same reason).
+**light = solo faros y calaveras** (decidido el 2026-11-06, para mezclar con las
+imágenes de Humans in the Loop, que no etiquetan faros de niebla ni
+direccionales): todo faro de niebla (``left_fog_light``, ``right_fog_lights``,
+``fog_lights``) y ``indicator_light`` van a ``None``, aquí y por tanto en
+:data:`MAP_V2_TO_10`. ``back_light`` también es ``None``: la muestra visual
+enseña un reflejante de la defensa o el medallón, no una calavera
+(``car_parts/v2`` ya la había descartado por lo mismo).
 
-**wheel = the whole wheel, one instance each** (decided 2026-11-06): in
-Roboflow ``wheel`` is the rim, nested inside ``tire`` (the whole wheel; 615 of
-624 rims of train lie inside a tire), so each wheel was two nested instances
-of wheel while HITL has one. The rim goes to ``None`` and ``tire`` is wheel.
+**wheel = la rueda completa, una instancia cada una** (decidido el 2026-11-06):
+en Roboflow ``wheel`` es el rin, dentro de ``tire`` (la rueda completa; 615 de 624
+rines de train están dentro de una llanta), así cada rueda eran dos instancias
+anidadas mientras HITL tiene una. El rin va a ``None`` y ``tire`` es wheel.
 
-:data:`MAP_V2_TO_10` takes the 29 final classes of ``car_parts/v2`` to these
-ten; it is derived from the two maps, so it cannot disagree with them.
+:data:`MAP_V2_TO_10` lleva las 29 clases finales de ``car_parts/v2`` a estas
+diez; se deriva de los dos mapas, así que no puede contradecirlos.
 
-:data:`CLASS_MAP_CARPARTS_SEG` covers the 23 classes of Ultralytics
-Carparts-Seg (``data/raw/carparts-seg.ndjson``), only for the external test
-(``compare_10c --dataset carparts_seg``); Carparts-Seg is not used for training.
-It labels neither fender nor grille, and of glass only windshield and rear
-window.
+:data:`CLASS_MAP_CARPARTS_SEG` cubre las 23 clases de Carparts-Seg de Ultralytics
+(``data/raw/carparts-seg.ndjson``), solo para la prueba externa
+(``compare_10c --dataset carparts_seg``); Carparts-Seg no se usa para entrenar.
+No etiqueta salpicadera ni parrilla, y de cristal solo parabrisas y medallón.
 """
 
 from __future__ import annotations
@@ -43,41 +42,41 @@ from __future__ import annotations
 FINAL_CLASSES = ("bumper", "door", "glass", "light", "fender", "hood", "trunk", "mirror", "wheel", "grille")
 
 CLASS_MAP_ROBOFLOW = {
-    # bumper
+    # defensa
     "bumper": "bumper", "back_bumper": "bumper",
-    # door
+    # puerta
     "left_front_door": "door", "right_front_door": "door",
     "left_back_door": "door", "right_back_door": "door",
-    # glass
+    # cristal
     "front_glass": "glass", "back_glass": "glass",
     "left_front_glass": "glass", "right_front_glass": "glass",
     "left_back_glass": "glass", "right_back_glass": "glass",
-    "left_quater_glass": "glass", "right_quarter_glass": "glass",  # "quater" is the dataset's typo
-    # light
+    "left_quater_glass": "glass", "right_quarter_glass": "glass",  # "quater" es el error de dedo del dataset
+    # luz
     "left_front_light": "light", "right_front_lights": "light",
     "left_back_lights": "light", "right_back_light": "light",
-    # not labeled in HITL: fog lights and indicators (2026-11-06)
+    # no etiquetados en HITL: faros de niebla y direccionales (2026-11-06)
     "left_fog_light": None, "right_fog_lights": None, "fog_lights": None,
     "indicator_light": None,
-    # fender
+    # salpicadera
     "front_fender": "fender", "back_fender": "fender",
-    # one to one
+    # uno a uno
     "hood": "hood", "trunk": "trunk", "side_mirror": "mirror",
     "tire": "wheel", "radiator": "grille",
-    "wheel": None,  # the rim, nested inside its tire: one instance per wheel, as in HITL (2026-11-06)
-    # decided with the visual sample (2026-11-06)
-    "windshield": None,  # the wipers, not the glass
-    "back_light": None,  # bumper reflector or rear window, not a taillight
+    "wheel": None,  # el rin, dentro de su llanta: una instancia por rueda, como en HITL (2026-11-06)
+    # decidido con la muestra visual (2026-11-06)
+    "windshield": None,  # los limpiadores, no el cristal
+    "back_light": None,  # reflejante de la defensa o medallón, no una calavera
     "front_mirror": None,
     "mudguard": None,
-    # discarded
+    # descartadas
     "air_intake": None, "left_side_door": None, "left_windowark": None,
     "right_windowark": None, "right_glass": None, "shield": None,
     "roof": None, "roof_trunk": None, "emblem": None, "handle": None,
     "fuel_cover": None, "side_steps": None, "step": None,
 }
 
-#: Entries waiting for a decision on the visual sample (none since 2026-11-06).
+#: Entradas pendientes de decidir con la muestra visual (ninguna desde 2026-11-06).
 PENDING_VISUAL_CHECK = ()
 
 CLASS_MAP_CARPARTS_SEG = {
@@ -94,10 +93,10 @@ CLASS_MAP_CARPARTS_SEG = {
 
 
 def compose_maps(first, second):
-    """``{final name of first: final name of second}`` through their shared original names.
+    """``{nombre final en first: nombre final en second}`` por sus nombres originales comunes.
 
-    Raises if one class of ``first`` would split into two classes of
-    ``second``: then the composition is not a map.
+    Lanza error si una clase de ``first`` se partiera en dos clases de
+    ``second``: entonces la composición no es un mapa.
     """
     out = {}
     for original, middle in first.items():
@@ -115,5 +114,5 @@ def _v2_to_10():
     return compose_maps(CLASS_MAP, CLASS_MAP_ROBOFLOW)
 
 
-#: The 29 final classes of ``car_parts/v2`` -> the ten classes (or ``None``).
+#: Las 29 clases finales de ``car_parts/v2`` -> las diez clases (o ``None``).
 MAP_V2_TO_10 = _v2_to_10()

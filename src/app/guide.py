@@ -1,8 +1,8 @@
-"""Instructions shown in the web interface: what the user can do and what a result looks like.
+"""Instrucciones de la interfaz web: qué puede hacer el usuario y cómo se ve un resultado.
 
-The example images are a real pair of the evaluation (``p06_ibiza-back``: a broken
-tail light that appears in B), cropped and reduced from
-``docs/presentacion/orquestation/p06_ibiza-back`` into ``src/app/assets/guia``.
+Las imágenes de ejemplo son un par real de la evaluación (``p06_ibiza-back``: una
+calavera rota que aparece en B), recortadas y reducidas desde
+``docs/presentacion/orquestation/p06_ibiza-back`` hacia ``src/app/assets/guia``.
 """
 
 import os
@@ -11,11 +11,11 @@ import streamlit as st
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "guia")
 
-#: Example images, by role.
+#: Imágenes de ejemplo, por rol.
 EXAMPLE = {name: os.path.join(ASSETS, f"ejemplo_{name}.jpg")
            for name in ("a", "b", "resultado", "danos", "partes")}
 
-#: (title, text) of each step, in order.
+#: (título, texto) de cada paso, en orden.
 STEPS = [
     ("Toma las dos fotos",
      "La foto <b>A</b> al entregar el vehículo y la <b>B</b> al recibirlo, desde la misma posición y con el "
@@ -30,7 +30,7 @@ STEPS = [
      "Un aviso dice si hay daños nuevos; la foto B los marca y una tabla los lista por tipo y parte."),
 ]
 
-#: What the user can do after an analysis: (title, numbered steps, example image or None).
+#: Qué puede hacer el usuario tras un análisis: (título, pasos numerados, imagen de ejemplo o None).
 HOW_TO = [
     ("Ver solo los daños nuevos",
      ["Después de analizar, abre la pestaña <b>«Resultado»</b>.",
@@ -159,7 +159,7 @@ def _styles() -> None:
 
 
 def steps() -> None:
-    """The four steps, as numbered cards of the same height in a row."""
+    """Los cuatro pasos, como tarjetas numeradas de igual altura en una fila."""
     _styles()
     cards = "".join(f'<div class="step"><div class="num"><span>PASO</span>{number:02d}</div>'
                     f'<div class="title">{title}</div>'
@@ -180,7 +180,7 @@ def _how_to_html(title: str, items: list) -> str:
 
 
 def how_to() -> None:
-    """Each thing the user can do: the ones with an example image first, three per row; the rest below."""
+    """Cada acción del usuario: primero las que tienen imagen de ejemplo, tres por fila; el resto abajo."""
     _styles()
     with_image = [h for h in HOW_TO if h[2]]
     without = [h for h in HOW_TO if not h[2]]
@@ -197,7 +197,7 @@ def how_to() -> None:
 
 
 def example_preview() -> None:
-    """Compact example for the empty analysis page: A, B and the marked result side by side."""
+    """Ejemplo compacto para la página de análisis vacía: A, B y el resultado marcado lado a lado."""
     cols = st.columns(3, gap="small")
     cols[0].image(EXAMPLE["a"], caption="Imagen A", width="stretch")
     cols[1].image(EXAMPLE["b"], caption="Imagen B", width="stretch")

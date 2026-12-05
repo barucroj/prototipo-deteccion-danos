@@ -1,12 +1,12 @@
-"""CLI entrypoint: train the 10-class car_parts Mask R-CNN on Roboflow only (``car_parts/v3_10c``).
+"""Punto de entrada CLI: entrena la Mask R-CNN car_parts de 10 clases solo con Roboflow (``car_parts/v3_10c``).
 
-Same shared trainer and recipe as ``train_masks.py`` (``car_parts/v2``). Train:
-Roboflow train; epoch selection: Roboflow val + HITL val (the mixed files of
-:mod:`src.m2_parts.mix_dataset`, which must exist). Counterpart of
-``train_masks_mix`` (``car_parts/v3_mix``), which differs only in the
-training images. Default output ``models/checkpoints/car_parts/v3_10c``.
+Mismo entrenador y receta que ``train_masks.py`` (``car_parts/v2``). Entrenamiento:
+train de Roboflow; elección de época: val de Roboflow + val de HITL (los archivos
+mixtos de :mod:`src.m2_parts.mix_dataset`, que deben existir). Contraparte de
+``train_masks_mix`` (``car_parts/v3_mix``), que solo difiere en las imágenes de
+entrenamiento. Salida por defecto ``models/checkpoints/car_parts/v3_10c``.
 
-Usage:
+Uso:
     python -m src.m2_parts.train_masks_10c --epochs 12 --output DIR ...
 """
 

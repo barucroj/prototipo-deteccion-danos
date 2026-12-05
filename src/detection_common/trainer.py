@@ -1,18 +1,16 @@
-"""Shared training driver: one CLI and one training loop for both detectors.
+"""Entrenamiento compartido: un CLI y un ciclo de entrenamiento para ambos detectores.
 
-``src/m2_parts/train.py`` and ``src/m3_damage/detector/train.py`` are
-thin wrappers that pass their :class:`DetectorConfig` in here, so the two
-models cannot drift apart in optimizer settings, checkpoint format or
-reported metrics.
+``src/m2_parts/train.py`` y ``src/m3_damage/detector/train.py`` son envoltorios
+que pasan aquí su :class:`DetectorConfig`, así los dos modelos no divergen en
+optimizador, formato de checkpoint ni métricas.
 
-Checkpoints are self-describing: they carry ``num_classes``, ``arch``,
-``with_masks`` and the ``categories`` id->name map, so ``predict.py`` can
-rebuild the right model without being told which detector it came from.
+Los checkpoints se describen solos: guardan ``num_classes``, ``arch``,
+``with_masks`` y el mapa id->nombre ``categories``, así ``predict.py`` reconstruye
+el modelo sin saber de qué detector vino.
 
-Every run is audited (see :mod:`src.detection_common.audit`): besides the
-checkpoints and ``metrics.json`` it writes ``run_info.json`` (args, git
-commit, versions, dataset sizes), a live ``status.json`` (epoch, batch,
-progress, ETA) and ``train.log``. Follow a run with
+Cada corrida se audita (ver :mod:`src.detection_common.audit`): además de los
+checkpoints y ``metrics.json`` escribe ``run_info.json``, un ``status.json`` en
+vivo y ``train.log``. Se sigue con
 ``python -m src.detection_common.watch <output_dir>``.
 """
 
@@ -45,7 +43,7 @@ SELECT_BY = ("bbox", "segm")
 
 
 def build_arg_parser(cfg) -> argparse.ArgumentParser:
-    """CLI shared by both train entrypoints, with per-dataset defaults."""
+    """CLI compartido por ambos puntos de entrada de entrenamiento, con defaults por dataset."""
     parser = argparse.ArgumentParser(description=f"Train the {cfg.description}.")
     parser.add_argument("--data-root", default=cfg.data_root,
                         help="Dataset root containing the split folders.")
@@ -137,7 +135,7 @@ def seed_everything(seed: int) -> None:
 
 
 def format_per_class(stats: dict) -> str:
-    """``"bumper 0.612  door -  ..."``: AP@0.5:0.95 per class ('-' without ground truth)."""
+    """``"bumper 0.612  door -  ..."``: AP@0.5:0.95 por clase ('-' sin referencia)."""
     return "  ".join(f"{name} {'-' if v['AP'] is None else format(v['AP'], '.3f')}"
                      for name, v in sorted(stats.items()))
 
@@ -147,15 +145,15 @@ PREDICTOR_PREFIXES = ("roi_heads.box_predictor.", "roi_heads.mask_predictor.")
 
 def load_initial_weights(model, checkpoint_path: str, arch: str, categories: dict,
                          reset_predictors: bool = False) -> dict:
-    """Load ``--init-from`` weights into a freshly built ``model``.
+    """Carga los pesos de ``--init-from`` en un ``model`` recién construido.
 
-    Without ``reset_predictors`` every weight is loaded, so the checkpoint
-    must predict exactly ``categories`` (same ids and names). With it, the
-    box and mask predictors keep the fresh initialization ``build_model``
-    gave them and the class lists may differ.
+    Sin ``reset_predictors`` se cargan todos los pesos, así el checkpoint debe
+    predecir exactamente ``categories`` (mismos ids y nombres). Con él, los
+    predictores de cajas y máscaras conservan la inicialización de
+    ``build_model`` y las listas de clases pueden diferir.
 
-    Returns:
-        What to record in ``run_info.json`` and the checkpoint.
+    Devuelve:
+        Lo que se registra en ``run_info.json`` y en el checkpoint.
     """
     ckpt = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     ckpt_arch = ckpt.get("arch", "faster_rcnn")
@@ -180,7 +178,7 @@ def load_initial_weights(model, checkpoint_path: str, arch: str, categories: dic
 
 
 def validate_args(cfg, args) -> None:
-    """Fail before loading anything when flags contradict each other."""
+    """Falla antes de cargar nada si las banderas se contradicen."""
     if getattr(args, "reset_predictors", False) and not getattr(args, "init_from", None):
         raise SystemExit("--reset-predictors only makes sense with --init-from")
     if args.metric == "coco" and not PYCOCOTOOLS_AVAILABLE:
@@ -196,11 +194,11 @@ def validate_args(cfg, args) -> None:
 
 def build_checkpoint_payload(model, dataset, cfg, args, epoch, augmented: bool,
                              val_map=None, val_map50=None, coco_stats=None) -> dict:
-    """Everything a checkpoint stores, so ``predict`` never needs to be told its origin.
+    """Todo lo que guarda un checkpoint, para que ``predict`` no necesite saber su origen.
 
-    ``class_map`` is the table actually applied to the data (``None`` when the
-    config has none or ``--no-class-map`` was passed), and ``categories`` are
-    the resulting final classes the model predicts.
+    ``class_map`` es la tabla aplicada a los datos (``None`` si la config no tiene
+    o se pasó ``--no-class-map``) y ``categories`` las clases finales que predice
+    el modelo.
     """
     payload = {
         "model_state_dict": model.state_dict(),
@@ -220,13 +218,13 @@ def build_checkpoint_payload(model, dataset, cfg, args, epoch, augmented: bool,
         "reset_predictors": getattr(args, "reset_predictors", False),
         "epoch": epoch,
     }
-    transform = getattr(model, "transform", None)  # GeneralizedRCNNTransform of the R-CNNs
+    transform = getattr(model, "transform", None)  # GeneralizedRCNNTransform de las R-CNN
     if transform is not None:
         payload["min_size"] = int(transform.min_size[0])
         payload["max_size"] = int(transform.max_size)
-    # Under --metric coco, val_map is AP@0.5:0.95 and val_map50 is AP50 of the
-    # --select-by IoU type; under --metric simple both are the same
-    # from-scratch box mAP@0.5.
+    # Con --metric coco, val_map es AP@0.5:0.95 y val_map50 es AP50 del
+    # tipo IoU de --select-by; con --metric simple ambos son el mismo
+    # mAP@0.5 de cajas propio.
     if val_map is not None:
         payload["val_map"] = val_map
         payload["val_map50"] = val_map50
@@ -236,14 +234,14 @@ def build_checkpoint_payload(model, dataset, cfg, args, epoch, augmented: bool,
 
 
 def run_training(cfg, args) -> float:
-    """Train, evaluating on the validation split every ``--eval-every`` epochs.
+    """Entrena y evalúa en validación cada ``--eval-every`` épocas.
 
-    Writes ``best_model.pth`` (best validation AP per ``--select-by``),
-    ``last_model.pth``, ``metrics.json`` and the audit files
-    (``run_info.json``, ``status.json``, ``train.log``) to ``args.output``.
+    Escribe en ``args.output`` ``best_model.pth`` (mejor AP de validación según
+    ``--select-by``), ``last_model.pth``, ``metrics.json`` y los archivos de
+    auditoría (``run_info.json``, ``status.json``, ``train.log``).
 
-    Returns:
-        The best validation value of the selection metric.
+    Devuelve:
+        El mejor valor de validación de la métrica de selección.
     """
     validate_args(cfg, args)
     os.makedirs(args.output, exist_ok=True)
@@ -255,14 +253,14 @@ def run_training(cfg, args) -> float:
     auditor = RunAuditor(args.output, args.epochs)
     log = auditor.log
 
-    # Augmentation goes on the training split only: augmenting validation would
-    # make its scores incomparable between runs.
+    # La aumentación va solo en entrenamiento: aumentar validación haría
+    # incomparables sus scores entre corridas.
     train_transforms = build_train_transforms(
         hflip_prob=args.hflip_prob, jitter_prob=args.jitter_prob
     ) if args.augment else None
 
-    # M1 preprocessing is part of the input, not an augmentation: it goes on
-    # both splits, and before the augmentation on the training one.
+    # El preprocesamiento M1 es parte de la entrada, no una aumentación: va en
+    # ambos splits y, en entrenamiento, antes de la aumentación.
     preprocess = build_preprocess_transform(args.preprocess)
     train_pipeline = train_transforms
     if preprocess is not None:
@@ -279,8 +277,8 @@ def run_training(cfg, args) -> float:
     if args.max_val_images is not None:
         valid_dataset.samples = valid_dataset.samples[: args.max_val_images]
 
-    # Not persistent: the train workers exit before validation starts, so train and
-    # val workers never coexist (each one holds its own copy of torch in RAM).
+    # No persistentes: los workers de entrenamiento terminan antes de validar, así
+    # nunca coexisten con los de validación (cada uno carga su copia de torch en RAM).
     loader_options = {"collate_fn": collate_fn, "pin_memory": device.type == "cuda",
                       "persistent_workers": False}
     val_workers = min(args.workers, 2) if args.val_workers is None else args.val_workers
@@ -356,7 +354,7 @@ def run_training(cfg, args) -> float:
     )
     scaler = torch.amp.GradScaler(device.type) if use_amp else None
 
-    # Imported here so the module stays importable without the heavier deps loaded early.
+    # Se importa aquí para que el módulo cargue sin las dependencias pesadas.
     from src.detection_common.engine import evaluate, train_one_epoch
 
     auditor.configure(cfg.name, args.select_by, len(train_loader), len(valid_loader),
@@ -396,7 +394,7 @@ def run_training(cfg, args) -> float:
                         image_ids=valid_dataset.coco_image_ids, with_masks=cfg.with_masks,
                         on_batch=auditor.on_batch, per_class=per_class_coco,
                     )
-                    # Checkpoint selection follows AP@0.5:0.95 of --select-by.
+                    # El checkpoint se elige por el AP@0.5:0.95 de --select-by.
                     selected = coco_stats.get(args.select_by, {})
                     val_map = selected.get("AP", 0.0)
                     val_map50 = selected.get("AP50", 0.0)
@@ -445,14 +443,14 @@ def run_training(cfg, args) -> float:
                 "gpu_peak_memory_gb": auditor.peak_gpu_memory_gb(),
                 "metric": args.metric,
                 "select_by": args.select_by,
-                "val_map": val_map,      # AP@0.5:0.95 of --select-by, or the simple mAP@0.5
+                "val_map": val_map,      # AP@0.5:0.95 de --select-by, o el mAP@0.5 simple
                 "val_map50": val_map50,
                 "is_best": is_best,
             }
             if coco_stats:
                 record["coco"] = coco_stats
             if per_class_coco:
-                record["per_class"] = per_class_coco  # {iou_type: {class: AP, AP50, AP75, AR_100, instances}}
+                record["per_class"] = per_class_coco  # {iou_type: {clase: AP, AP50, AP75, AR_100, instances}}
             if per_class_ap:
                 record["per_class_ap"] = {str(k): v for k, v in sorted(per_class_ap.items())}
             history.append(record)
@@ -490,5 +488,5 @@ def run_training(cfg, args) -> float:
 
 
 def main(cfg):
-    """Entrypoint used by both ``train.py`` wrappers."""
+    """Punto de entrada que usan ambos envoltorios ``train.py``."""
     run_training(cfg, build_arg_parser(cfg).parse_args())

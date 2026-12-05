@@ -1,11 +1,11 @@
-"""Shared inference driver: load a checkpoint and annotate images.
+"""Inferencia compartida: carga un checkpoint y anota imágenes.
 
-``src/m2_parts/predict.py`` and ``src/m3_damage/detector/predict.py``
-are thin wrappers over this.
+``src/m2_parts/predict.py`` y ``src/m3_damage/detector/predict.py`` son
+envoltorios delgados de esto.
 
-Checkpoints written by :mod:`src.detection_common.trainer` describe
-themselves (``arch``, ``num_classes``, ``categories``), so nothing here needs
-to know which detector produced the file.
+Los checkpoints de :mod:`src.detection_common.trainer` se describen solos
+(``arch``, ``num_classes``, ``categories``), así que aquí no importa qué
+detector los generó.
 """
 
 from __future__ import annotations
@@ -25,19 +25,19 @@ IMAGE_EXTENSIONS = ("*.jpg", "*.jpeg", "*.png")
 
 
 def load_checkpoint(checkpoint_path: str, device: torch.device):
-    """Rebuild the model a checkpoint was saved from and load its weights.
+    """Reconstruye el modelo de un checkpoint y carga sus pesos.
 
-    Returns:
-        ``(model, categories)`` with the model in eval mode on ``device``.
+    Devuelve:
+        ``(model, categories)`` con el modelo en modo eval en ``device``.
 
-    Checkpoints written before the two-detector refactor have no ``arch``
-    key; those are all Faster R-CNN car-parts models, so that is the default.
+    Los checkpoints anteriores a la separación en dos detectores no tienen
+    ``arch``; todos son Faster R-CNN de partes, así que es el valor por defecto.
     """
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
     arch = checkpoint.get("arch", "faster_rcnn")
 
     model = build_model(checkpoint["num_classes"], arch=arch, pretrained=False)
-    # Same input size as in training (checkpoints without the key used the default 800/1333).
+    # Mismo tamaño de entrada que en entrenamiento (sin la clave, el default 800/1333).
     set_input_size(model, checkpoint.get("min_size"), checkpoint.get("max_size"))
     model.load_state_dict(checkpoint["model_state_dict"])
     model.to(device)
@@ -48,7 +48,7 @@ def load_checkpoint(checkpoint_path: str, device: torch.device):
 
 
 def list_images(input_dir: str, limit: int = None):
-    """Sorted image paths under ``input_dir``, capped at ``limit``."""
+    """Rutas de imagen ordenadas bajo ``input_dir``, hasta ``limit``."""
     paths = []
     for pattern in IMAGE_EXTENSIONS:
         paths.extend(glob.glob(os.path.join(input_dir, pattern)))
@@ -70,10 +70,10 @@ def build_arg_parser(cfg) -> argparse.ArgumentParser:
 
 @torch.no_grad()
 def run_prediction(args) -> int:
-    """Annotate ``args.n`` images and write them to ``args.output_dir``.
+    """Anota ``args.n`` imágenes y las escribe en ``args.output_dir``.
 
-    Returns:
-        The number of images written.
+    Devuelve:
+        El número de imágenes escritas.
     """
     device = torch.device(args.device)
     model, categories = load_checkpoint(args.checkpoint, device)
@@ -105,5 +105,5 @@ def run_prediction(args) -> int:
 
 
 def main(cfg):
-    """Entrypoint used by both ``predict.py`` wrappers."""
+    """Punto de entrada que usan ambos envoltorios ``predict.py``."""
     run_prediction(build_arg_parser(cfg).parse_args())

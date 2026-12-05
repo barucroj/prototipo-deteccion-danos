@@ -1,41 +1,41 @@
-"""The M1 optical preprocessing pipeline (thesis module M1, RF03).
+"""Pipeline de preprocesamiento óptico M1 (módulo M1 de la tesis, RF03).
 
-Turns a photo file into the image the detectors receive, plus the metadata
-that makes the result traceable. Every step is switched on in
-:class:`PreprocessConfig`; with the defaults M1 only validates and loads the
-photo (original size). The full pipeline, in order:
+Convierte un archivo de foto en la imagen que reciben los detectores, más los
+metadatos que hacen trazable el resultado. Cada paso se activa en
+:class:`PreprocessConfig`; por defecto M1 solo valida y carga la foto (tamaño
+original). El pipeline completo, en orden:
 
-1. validate format and resolution (:mod:`src.m1_preprocessing.validation`);
-2. load it upright, applying the EXIF orientation;
-3. ``vehicle``: detect the vehicle (Mask R-CNN COCO); a photo without one is
-   rejected (:mod:`src.m1_preprocessing.vehicle_seg`);
-4. ``white_balance`` (gray world on the whole scene) and ``auto_gamma``
-   (only when the photo is dark) — point operations, before the resize;
-5. ``full_hd``: exactly 1080x1920 (portrait), 1920x1080 (landscape) or
-   1080x1080 (square), inferred from the photo, without distortion; enlargements beyond ``max_upscale`` are rejected
-   (:mod:`src.m1_preprocessing.full_hd`). Without it, only inside a pair: the
-   larger photo of A/B is reduced to the long side of the other
+1. validar formato y resolución (:mod:`src.m1_preprocessing.validation`);
+2. cargarla derecha, aplicando la orientación EXIF;
+3. ``vehicle``: detectar el vehículo (Mask R-CNN COCO); una foto sin vehículo se
+   rechaza (:mod:`src.m1_preprocessing.vehicle_seg`);
+4. ``white_balance`` (mundo gris sobre toda la escena) y ``auto_gamma`` (solo si
+   la foto es oscura): operaciones puntuales, antes de redimensionar;
+5. ``full_hd``: exactamente 1080x1920 (vertical), 1920x1080 (horizontal) o
+   1080x1080 (cuadrada), según la foto y sin deformar; se rechazan ampliaciones
+   mayores a ``max_upscale`` (:mod:`src.m1_preprocessing.full_hd`). Sin él, solo
+   en un par: la foto mayor de A/B se reduce al lado largo de la otra
    (:mod:`src.m1_preprocessing.pair_size`);
-6. ``vehicle``: vehicle mask with the fine-tuned U2-Net, gated by the box;
-7. ``denoise_dark``: non-local means, only on dark and noisy photos;
-8. ``match_pair``: histogram specification of B to A (pairs only);
-9. ``clahe``: CLAHE on L, only inside the vehicle when there is a mask;
-10. ``flat_background``: neutral gray background (inference only).
+6. ``vehicle``: máscara del vehículo con U2-Net afinada, acotada por la caja;
+7. ``denoise_dark``: medias no locales, solo en fotos oscuras y ruidosas;
+8. ``match_pair``: especificación de histograma de B hacia A (solo en pares);
+9. ``clahe``: CLAHE sobre L, solo dentro del vehículo si hay máscara;
+10. ``flat_background``: fondo gris neutro (solo inferencia).
 
-Steps 7-10 are neighborhood operations: they run after the fixed size so
-their parameters mean the same for every photo. The mask (6) is computed on
-the photo as it came and warped with the Full HD affine: on the Full HD
-frame its gray bands would make the whole photo look salient to U2-Net. Steps 4 and 7-10 are
-photometric; step 5 is geometric and its affine matrix original -> output is
-in the metadata, so boxes and masks can be moved between both images.
+Los pasos 7-10 son operaciones de vecindad: corren tras fijar el tamaño para que
+sus parámetros signifiquen lo mismo en cada foto. La máscara (6) se calcula sobre
+la foto original y se transforma con la afín de Full HD: en el cuadro Full HD las
+bandas grises harían que U2-Net viera toda la foto como saliente. Los pasos 4 y
+7-10 son fotométricos; el 5 es geométrico y su matriz afín original -> salida va
+en los metadatos para mover cajas y máscaras entre ambas imágenes.
 
-There is no ImageNet normalization here: torchvision's R-CNNs take RGB in
-[0, 1] and normalize and resize inside ``GeneralizedRCNNTransform``.
+Aquí no hay normalización ImageNet: las R-CNN de torchvision reciben RGB en
+[0, 1] y normalizan y redimensionan dentro de ``GeneralizedRCNNTransform``.
 
-Two presets: :data:`TRAINING_CONFIG` (no vehicle mask nor background removal,
-"full" framing, so close-ups where no car is visible still work and no
-annotation is cut) and :data:`INFERENCE_CONFIG` (the same steps plus the
-vehicle check, mask, B->A matching and gray background).
+Dos presets: :data:`TRAINING_CONFIG` (sin máscara ni fondo, encuadre "full", así
+funcionan los acercamientos sin auto visible y no se corta ninguna anotación) y
+:data:`INFERENCE_CONFIG` (los mismos pasos más verificación de vehículo,
+máscara, B->A y fondo gris).
 """
 
 from __future__ import annotations
@@ -55,40 +55,40 @@ from src.m1_preprocessing.pair_size import limit_long_side
 from src.m1_preprocessing.validation import (MIN_SHORT_SIDE, ImageInfo, ImageValidationError,
                                              inspect_image, validate_full_hd, validate_image)
 
-#: Neutral gray (ImageNet mean), RGB.
+#: Gris neutro (media de ImageNet), RGB.
 BACKGROUND_RGB = (124, 116, 104)
 
 
 @dataclass(frozen=True)
 class PreprocessConfig:
-    """Which optical steps run, and with what parameters.
+    """Qué pasos ópticos corren y con qué parámetros.
 
-    Args:
-        clahe: Apply CLAHE on the L channel. Optional in the spec, so off.
-        clahe_clip_limit / clahe_tile_grid: Parameters of CLAHE.
-        white_balance / wb_strength: Gray-world white balance and its strength.
-        auto_gamma / gamma_target: Brighten dark photos up to this median luminance.
-        dark_luminance: Mean luminance below which a photo counts as dark
-            (gamma and denoise only act on dark photos).
-        full_hd: Resize to exact Full HD (1080x1920 portrait / 1920x1080 landscape /
-            1080x1080 square), the orientation inferred from the photo.
-        framing: ``"vehicle"`` (window centered on the car) or ``"full"``
-            (whole photo with bands); see :mod:`src.m1_preprocessing.full_hd`.
-        vehicle_margin: Margin around the vehicle box in ``"vehicle"`` framing.
-        max_upscale: When validating, enlargements of this factor or more are
-            rejected (2.0: see :data:`src.m1_preprocessing.full_hd.MAX_UPSCALE`).
-        require_full_hd: When validating, accept only photos at least Full HD
-            in their orientation (1920x1080 / 1080x1920 / 1080x1080), so they
-            are only ever reduced ("Calidad Full HD" in the web interface).
-        denoise_dark / noise_sigma_max / denoise_h: Denoise dark photos whose
-            estimated noise sigma (at Full HD) exceeds ``noise_sigma_max``.
-        vehicle: Detect the vehicle and compute its mask (U2-Net). Needs the
-            models in ``models/checkpoints/vehicle_seg``.
-        require_vehicle: When validating, reject a photo without a vehicle.
-        clahe_on_vehicle: With a mask, apply CLAHE only inside the vehicle.
-        match_pair: Histogram specification of B to A (needs a reference).
+    Argumentos:
+        clahe: Aplica CLAHE sobre el canal L. Opcional en la especificación, así que apagado.
+        clahe_clip_limit / clahe_tile_grid: Parámetros de CLAHE.
+        white_balance / wb_strength: Balance de blancos de mundo gris y su fuerza.
+        auto_gamma / gamma_target: Aclara fotos oscuras hasta esta luminancia mediana.
+        dark_luminance: Luminancia media bajo la cual una foto cuenta como oscura
+            (gamma y quitar ruido solo actúan en fotos oscuras).
+        full_hd: Redimensiona a Full HD exacto (1080x1920 vertical / 1920x1080
+            horizontal / 1080x1080 cuadrada), según la orientación de la foto.
+        framing: ``"vehicle"`` (ventana centrada en el auto) o ``"full"`` (foto
+            completa con bandas); ver :mod:`src.m1_preprocessing.full_hd`.
+        vehicle_margin: Margen alrededor de la caja del vehículo en encuadre ``"vehicle"``.
+        max_upscale: Al validar, se rechazan ampliaciones de este factor o más
+            (2.0: ver :data:`src.m1_preprocessing.full_hd.MAX_UPSCALE`).
+        require_full_hd: Al validar, acepta solo fotos de al menos Full HD en su
+            orientación (1920x1080 / 1080x1920 / 1080x1080), así solo se reducen
+            ("Calidad Full HD" en la interfaz web).
+        denoise_dark / noise_sigma_max / denoise_h: Quita ruido a fotos oscuras
+            cuya sigma de ruido estimada (en Full HD) supera ``noise_sigma_max``.
+        vehicle: Detecta el vehículo y calcula su máscara (U2-Net). Requiere los
+            modelos de ``models/checkpoints/vehicle_seg``.
+        require_vehicle: Al validar, rechaza una foto sin vehículo.
+        clahe_on_vehicle: Con máscara, aplica CLAHE solo dentro del vehículo.
+        match_pair: Especificación de histograma de B hacia A (requiere referencia).
         flat_background / background_rgb / background_dilate / background_feather:
-            Replace the background by a flat color (needs ``vehicle``).
+            Reemplaza el fondo por un color plano (requiere ``vehicle``).
     """
 
     clahe: bool = False
@@ -123,28 +123,28 @@ class PreprocessConfig:
             raise ValueError("flat_background necesita vehicle=True (la máscara del vehículo)")
 
 
-#: Training (M2/M3 retraining): no vehicle check, mask nor background; nothing is cut.
+#: Entrenamiento (reentrenar M2/M3): sin verificación de vehículo, máscara ni fondo; no se corta nada.
 TRAINING_CONFIG = PreprocessConfig(clahe=True, white_balance=True, auto_gamma=True,
                                    full_hd=True, framing="full", denoise_dark=True)
-#: Inference (web interface): the training steps plus vehicle check, mask, B->A matching and gray background.
+#: Inferencia (interfaz web): los pasos de entrenamiento más verificación de vehículo, máscara, B->A y fondo gris.
 INFERENCE_CONFIG = replace(TRAINING_CONFIG, framing="vehicle", vehicle=True, match_pair=True,
                            flat_background=True)
-#: Web interface: the inference steps with the whole photo in the frame (gray bands, nothing cut)
-#: and "Calidad Full HD" on, i.e. only photos of at least 1920x1080 (or 1080x1920).
+#: Interfaz web: los pasos de inferencia con la foto completa en el cuadro (bandas grises, sin cortes)
+#: y "Calidad Full HD" activa, es decir, solo fotos de al menos 1920x1080 (o 1080x1920).
 APP_CONFIG = replace(INFERENCE_CONFIG, framing="full", require_full_hd=True)
 
 
 @dataclass
 class PreprocessResult:
-    """Output of M1 for one photo.
+    """Salida de M1 para una foto.
 
-    Args:
-        image: (H, W, 3) uint8 BGR image, ready for the detectors.
-        metadata: JSON-serializable record of the source file and of every
-            transformation applied, in order (see :func:`preprocess_file`).
-        mask: uint8 {0, 255} vehicle mask aligned with ``image``, or ``None``.
-        reference: ``(image, mask)`` before CLAHE and background: what photo B
-            of the pair is matched to when this is photo A.
+    Argumentos:
+        image: Imagen BGR uint8 (H, W, 3), lista para los detectores.
+        metadata: Registro serializable a JSON del archivo de origen y de cada
+            transformación aplicada, en orden (ver :func:`preprocess_file`).
+        mask: Máscara del vehículo uint8 {0, 255} alineada con ``image``, o ``None``.
+        reference: ``(image, mask)`` antes de CLAHE y fondo: a lo que se iguala la
+            foto B del par cuando esta es la foto A.
     """
 
     image: np.ndarray
@@ -155,7 +155,7 @@ class PreprocessResult:
 
 @dataclass
 class M1Output:
-    """Everything :func:`run_m1` produces for one image."""
+    """Todo lo que produce :func:`run_m1` para una imagen."""
 
     image: np.ndarray
     steps: List[dict]
@@ -167,16 +167,15 @@ class M1Output:
 
 def validate_file(path: str, config: Optional[PreprocessConfig] = None,
                   min_short_side: Optional[int] = None) -> ImageInfo:
-    """The entry check of a photo file for ``config``, before it is loaded.
+    """Verificación de entrada de un archivo de foto para ``config``, antes de cargarlo.
 
-    With ``full_hd`` the size rule is that of Full HD
-    (:func:`src.m1_preprocessing.validation.validate_full_hd`): at least Full HD
-    with ``require_full_hd``, otherwise an enlargement smaller than
-    ``max_upscale``. Without it, a short side of ``min_short_side`` (by default
-    :func:`required_short_side`).
+    Con ``full_hd`` la regla de tamaño es la de Full HD
+    (:func:`src.m1_preprocessing.validation.validate_full_hd`): al menos Full HD
+    con ``require_full_hd``; si no, una ampliación menor que ``max_upscale``. Sin
+    él, un lado corto de ``min_short_side`` (por defecto :func:`required_short_side`).
 
-    Raises:
-        ImageValidationError: when the file fails a check.
+    Lanza:
+        ImageValidationError: si el archivo no pasa una verificación.
     """
     config = config or PreprocessConfig()
     if config.full_hd and min_short_side is None:
@@ -185,7 +184,7 @@ def validate_file(path: str, config: Optional[PreprocessConfig] = None,
 
 
 def required_short_side(config: Optional[PreprocessConfig] = None) -> int:
-    """Minimum short side checked on the file: 800 px, or what ``max_upscale`` allows with ``full_hd`` (540 px)."""
+    """Lado corto mínimo verificado en el archivo: 800 px, o lo que permite ``max_upscale`` con ``full_hd`` (540 px)."""
     config = config or PreprocessConfig()
     if config.full_hd:
         return int(math.ceil(fhd.FHD_SHORT / config.max_upscale))
@@ -193,14 +192,13 @@ def required_short_side(config: Optional[PreprocessConfig] = None) -> int:
 
 
 def load_image(path: str) -> Tuple[np.ndarray, ImageInfo]:
-    """Load a JPG/PNG as upright 8-bit BGR, applying its EXIF orientation.
+    """Carga un JPG/PNG como BGR de 8 bits derecho, aplicando su orientación EXIF.
 
-    ``cv2.imread`` also honors EXIF but ``PIL.Image.open`` does not; loading
-    every photo through here keeps the two code paths from disagreeing.
-    Alpha is dropped.
+    ``cv2.imread`` también respeta EXIF pero ``PIL.Image.open`` no; cargar todas
+    las fotos por aquí evita que ambos caminos discrepen. Se descarta el alfa.
 
-    Raises:
-        ImageValidationError: if the file is missing, unreadable or not JPG/PNG.
+    Lanza:
+        ImageValidationError: si el archivo falta, es ilegible o no es JPG/PNG.
     """
     info = inspect_image(path)
     with Image.open(path) as image:
@@ -211,19 +209,19 @@ def load_image(path: str) -> Tuple[np.ndarray, ImageInfo]:
 def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
            reference: Optional[Tuple[np.ndarray, Optional[np.ndarray]]] = None,
            validate: bool = False, segmenter=None, label: str = "La foto") -> M1Output:
-    """Run the steps of M1 after loading on an image already in memory.
+    """Corre los pasos de M1 posteriores a la carga sobre una imagen ya en memoria.
 
-    Args:
-        image_bgr: (H, W, 3) uint8 BGR image, upright.
-        reference: ``(image, mask)`` of photo A for ``match_pair``.
-        validate: Reject (raise) on a missing vehicle or a too large enlargement.
-            Off for dataset images.
-        segmenter: A :class:`~src.m1_preprocessing.vehicle_seg.segmenter.VehicleSegmenter`;
-            default: the process-wide one.
-        label: How the photo is named in error messages.
+    Argumentos:
+        image_bgr: Imagen BGR uint8 (H, W, 3), derecha.
+        reference: ``(image, mask)`` de la foto A para ``match_pair``.
+        validate: Rechaza (lanza error) si falta el vehículo o la ampliación es
+            excesiva. Apagado para imágenes de dataset.
+        segmenter: Un :class:`~src.m1_preprocessing.vehicle_seg.segmenter.VehicleSegmenter`;
+            por defecto, el del proceso.
+        label: Cómo se nombra la foto en los mensajes de error.
 
-    Raises:
-        ImageValidationError: only with ``validate``.
+    Lanza:
+        ImageValidationError: solo con ``validate``.
     """
     config = config or PreprocessConfig()
     if image_bgr.ndim != 3 or image_bgr.shape[2] != 3 or image_bgr.dtype != np.uint8:
@@ -234,7 +232,7 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
     warnings: List[str] = []
     image = image_bgr
 
-    # 3. Vehicle detection, on the photo as it came.
+    # 3. Detección del vehículo, sobre la foto tal como llegó.
     dets: list = []
     if config.vehicle:
         if segmenter is None:
@@ -252,15 +250,15 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
         if not dets:
             warnings.append("No se detectó ningún vehículo: sin máscara ni fondo plano.")
 
-    # 6 (computed here). Vehicle mask on the photo as it came, before Full HD: the gray
-    # bands of the Full HD frame would make the whole photo look salient to U2-Net.
+    # 6 (se calcula aquí). Máscara del vehículo sobre la foto tal como llegó, antes de Full HD: las
+    # bandas grises del cuadro Full HD harían que U2-Net viera toda la foto como saliente.
     mask = None
     seg = None
     if config.vehicle and dets:
         seg = segmenter.segment(np.ascontiguousarray(image[:, :, ::-1]), dets)
         mask = seg.mask
 
-    # 4. Point operations.
+    # 4. Operaciones puntuales.
     lum = photometry.luminance(image)
     dark = lum < config.dark_luminance
     if config.white_balance:
@@ -275,7 +273,7 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
 
     # 5. Full HD.
     params = None
-    valid = None  # region of the Full HD frame covered by the photo (None = all of it)
+    valid = None  # región del cuadro Full HD que cubre la foto (None = todo)
     if config.full_hd:
         box = dets[0]["box"] if dets else None
         params = fhd.plan(image.shape, box, config.framing, config.vehicle_margin)
@@ -295,14 +293,14 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
             mask = fhd.apply_plan(mask, params, is_mask=True)
         steps.append({"nombre": fhd.STEP_NAME, "parametros": params})
 
-    # 6. Vehicle mask (recorded after Full HD, where it is used).
+    # 6. Máscara del vehículo (se registra tras Full HD, donde se usa).
     if seg is not None:
         steps.append({"nombre": "mascara_vehiculo",
                       "parametros": {"modelo": "u2net_vehicle", "cobertura": round(seg.coverage, 4),
                                      "fusion_maskrcnn": seg.fused,
                                      "recall_u2net": None if seg.u2net_recall is None else round(seg.u2net_recall, 3)}})
 
-    # 7. Denoise (dark photos only).
+    # 7. Quitar ruido (solo fotos oscuras).
     if config.denoise_dark and dark:
         sigma = photometry.noise_sigma(image)
         if sigma > config.noise_sigma_max:
@@ -326,7 +324,7 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
         if on_vehicle:
             image = photometry.clahe_masked(image, mask, config.clahe_clip_limit, config.clahe_tile_grid)
         elif valid is not None:
-            # Only on the photo: tiles mixing photo and band would leave gradients on the flat band.
+            # Solo sobre la foto: mosaicos que mezclen foto y banda dejarían gradientes en la banda plana.
             image = photometry.clahe_masked(image, valid, config.clahe_clip_limit, config.clahe_tile_grid)
         else:
             image = apply_clahe_rgb(image, clip_limit=config.clahe_clip_limit,
@@ -336,7 +334,7 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
             parameters["solo_vehiculo"] = on_vehicle
         steps.append({"nombre": "clahe", "parametros": parameters})
 
-    # 10. Background.
+    # 10. Fondo.
     if config.flat_background and mask is not None:
         image = photometry.flat_background(image, mask, config.background_rgb, config.background_dilate,
                                            config.background_feather)
@@ -350,13 +348,12 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
 
 def preprocess_image(image_bgr: np.ndarray,
                      config: Optional[PreprocessConfig] = None) -> Tuple[np.ndarray, List[dict]]:
-    """Run the optical steps on an image already in memory (see :func:`run_m1`).
+    """Corre los pasos ópticos sobre una imagen ya en memoria (ver :func:`run_m1`).
 
-    Returns:
-        ``(image, steps)``: the processed (H, W, 3) uint8 BGR image and one
-        ``{"nombre", "parametros"}`` dict per step applied. Same size as the
-        input unless ``full_hd`` is on. With every step off the input is
-        returned unchanged.
+    Devuelve:
+        ``(image, steps)``: la imagen BGR uint8 (H, W, 3) procesada y un dict
+        ``{"nombre", "parametros"}`` por paso aplicado. Mismo tamaño que la
+        entrada salvo con ``full_hd``. Con todo apagado devuelve la entrada igual.
     """
     out = run_m1(image_bgr, config)
     return out.image, out.steps
@@ -367,25 +364,26 @@ def preprocess_file(path: str, config: Optional[PreprocessConfig] = None, valida
                     max_long_side: Optional[int] = None, *,
                     reference: Optional[Tuple[np.ndarray, Optional[np.ndarray]]] = None,
                     label: Optional[str] = None, segmenter=None) -> PreprocessResult:
-    """M1 end to end for one photo file.
+    """M1 completo para un archivo de foto.
 
-    Args:
-        path: JPG or PNG file.
-        config: Optical steps to run; defaults to :class:`PreprocessConfig`.
-        validate: Enforce the minimum size (short side of ``min_short_side``
-            pixels, by default :func:`required_short_side`), the maximum
-            enlargement to Full HD and the presence of a vehicle (when those
-            steps are on). The format is always checked. Turn off only for
-            dataset images, which are smaller.
-        max_long_side: Reduce the upright image to this long side before the
-            optical steps (step ``igualar_tamano_par``); ``None`` keeps it.
-            The orchestrator sets it to equalize A and B. Ignored with
-            ``full_hd``, which already gives both photos the same size.
-        reference: ``PreprocessResult.reference`` of photo A, for ``match_pair``.
-        label: How the photo is named in error messages (default: file name).
+    Argumentos:
+        path: Archivo JPG o PNG.
+        config: Pasos ópticos a correr; por defecto :class:`PreprocessConfig`.
+        validate: Exige el tamaño mínimo (lado corto de ``min_short_side`` px,
+            por defecto :func:`required_short_side`), la ampliación máxima a
+            Full HD y que haya vehículo (si esos pasos están activos). El formato
+            siempre se verifica. Apagar solo para imágenes de dataset, que son
+            más pequeñas.
+        max_long_side: Reduce la imagen derecha a este lado largo antes de los
+            pasos ópticos (paso ``igualar_tamano_par``); ``None`` la conserva. El
+            orquestador lo usa para igualar A y B. Se ignora con ``full_hd``, que
+            ya da a ambas fotos el mismo tamaño.
+        reference: ``PreprocessResult.reference`` de la foto A, para ``match_pair``.
+        label: Cómo se nombra la foto en los mensajes de error (por defecto, el
+            nombre del archivo).
 
-    Returns:
-        A :class:`PreprocessResult` whose ``metadata`` is::
+    Devuelve:
+        Un :class:`PreprocessResult` cuyo ``metadata`` es::
 
             {"archivo": "car.jpg", "formato": "JPG",
              "width_original": 4000, "height_original": 3000,
@@ -394,12 +392,12 @@ def preprocess_file(path: str, config: Optional[PreprocessConfig] = None, valida
                                   {"nombre": "full_hd", "parametros": {...}}, ...],
              "advertencias": [...]}
 
-        ``width_original`` / ``height_original`` are the stored size;
-        ``width`` / ``height`` the size of the returned image. ``advertencias``
-        only appears when there is one.
+        ``width_original`` / ``height_original`` son el tamaño guardado;
+        ``width`` / ``height`` el de la imagen devuelta. ``advertencias`` solo
+        aparece si hay alguna.
 
-    Raises:
-        ImageValidationError: when the file fails a check.
+    Lanza:
+        ImageValidationError: si el archivo no pasa una verificación.
     """
     config = config or PreprocessConfig()
     name = os.path.basename(path)

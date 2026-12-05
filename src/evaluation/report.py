@@ -1,4 +1,4 @@
-"""Write the evaluation of a batch as ``evaluacion.json`` and ``evaluacion.md``."""
+"""Escribe la evaluación de un lote como ``evaluacion.json`` y ``evaluacion.md``."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def _pairs_markdown(pairs: List[dict]) -> List[str]:
 
 def save_evaluation(output_dir: str, config: dict, summaries: Dict[float, dict],
                     pairs: Dict[float, List[dict]], main_iou: float) -> Dict[str, str]:
-    """Write the JSON (everything) and the Markdown (summary per IoU, detail at ``main_iou``)."""
+    """Escribe el JSON (todo) y el Markdown (resumen por IoU, detalle en ``main_iou``)."""
     os.makedirs(output_dir, exist_ok=True)
     record = {"configuracion": config, "iou_principal": main_iou,
               "resultados": [{"min_iou": iou, "resumen": summaries[iou], "pares": pairs[iou]}

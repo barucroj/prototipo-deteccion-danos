@@ -1,4 +1,4 @@
-"""Vehicle mask: fine-tuned U2-Net, gated by the Mask R-CNN box, with Mask R-CNN as fallback."""
+"""Máscara del vehículo: U2-Net afinada, acotada por la caja de Mask R-CNN, con Mask R-CNN de respaldo."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from src.m1_preprocessing.vehicle_seg.postprocess import box_gate, refine_mask
 
 @dataclass
 class SegmentationResult:
-    """``mask`` is uint8 {0, 255}; ``u2net_recall`` is the share of the Mask R-CNN car that U2-Net covers."""
+    """``mask`` es uint8 {0, 255}; ``u2net_recall`` es la fracción del auto de Mask R-CNN que cubre U2-Net."""
 
     mask: np.ndarray
     detections: list = field(default_factory=list)
@@ -29,7 +29,7 @@ class SegmentationResult:
 
 
 class VehicleSegmenter:
-    """Loads U2-Net and the vehicle detector once; :func:`get_segmenter` keeps one per device."""
+    """Carga U2-Net y el detector de vehículos una vez; :func:`get_segmenter` guarda uno por dispositivo."""
 
     def __init__(self, device=None, weights=None, threshold: float = 0.5, det_score: float = 0.5,
                  fuse_recall: float = 0.8, input_size: int = 320):
@@ -46,7 +46,7 @@ class VehicleSegmenter:
         return self.detector.detect(rgb)
 
     def segment(self, rgb: np.ndarray, detections: Optional[list] = None) -> SegmentationResult:
-        """Mask of the main (largest) vehicle; pass ``detections`` to reuse a previous detection."""
+        """Máscara del vehículo principal (el más grande); pasa ``detections`` para reutilizar una detección previa."""
         sal = predict_saliency(self.net, rgb, self.device, self.input_size)
         dets = self.detect(rgb) if detections is None else detections
         if not dets:
@@ -56,8 +56,8 @@ class VehicleSegmenter:
         mask = refine_mask(sal, self.threshold, gate=gate)
         if main.get("mask") is None:
             return SegmentationResult(mask, dets, gated=True)
-        # Fallback: when U2-Net covers little of the car seen by Mask R-CNN (dark car,
-        # backlight, reflections) both probabilities are fused.
+        # Respaldo: si U2-Net cubre poco del auto que ve Mask R-CNN (auto oscuro,
+        # contraluz, reflejos) se fusionan ambas probabilidades.
         mr = main["mask"] >= 0.5
         recall = float(((mask > 0) & mr).sum() / max(mr.sum(), 1))
         fused = recall < self.fuse_recall
@@ -71,7 +71,7 @@ _LOCK = threading.Lock()
 
 
 def get_segmenter(device=None) -> VehicleSegmenter:
-    """Process-wide :class:`VehicleSegmenter` (the models take ~360 MB; loaded on first use)."""
+    """:class:`VehicleSegmenter` del proceso (los modelos ocupan ~360 MB; se cargan en el primer uso)."""
     key = str(device or ("cuda" if torch.cuda.is_available() else "cpu"))
     with _LOCK:
         if key not in _CACHE:

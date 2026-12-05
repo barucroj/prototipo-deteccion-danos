@@ -1,4 +1,4 @@
-"""Run the A/B pipeline over a labeled batch and measure it; shared by the CLI and the web app."""
+"""Corre el pipeline A/B sobre un lote etiquetado y lo mide; lo comparten el CLI y la app web."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ PAIRS_SUBDIR = "pares"
 
 def evaluation_config(batch_dir: str, annotations: Optional[str], settings, checkpoints: Optional[dict],
                       force: bool) -> dict:
-    """What produced an evaluation, recorded in ``evaluacion.json``."""
+    """Qué produjo una evaluación; se registra en ``evaluacion.json``."""
     return {"lote": os.path.normpath(batch_dir), "anotaciones": annotations, "forzar": force,
             "validar": settings.validate, "modelos": checkpoints,
             "umbral_partes": settings.part_threshold, "umbral_danos": settings.damage_threshold,
@@ -29,10 +29,10 @@ def evaluation_config(batch_dir: str, annotations: Optional[str], settings, chec
 
 
 def load_evaluation(output_dir: str) -> Optional[dict]:
-    """Read ``evaluacion.json`` back in the shape :func:`evaluate_batch` returns; ``None`` if missing.
+    """Relee ``evaluacion.json`` con la forma que devuelve :func:`evaluate_batch`; ``None`` si falta.
 
-    The summaries are recomputed from the per-pair detail, so a file written
-    by an older version of the metrics opens with the current ones.
+    Los resúmenes se recalculan del detalle por par, así un archivo de una versión
+    anterior de las métricas abre con las actuales.
     """
     path = os.path.join(output_dir, JSON_FILE)
     if not os.path.isfile(path):
@@ -46,7 +46,7 @@ def load_evaluation(output_dir: str) -> Optional[dict]:
 
 
 def view_status(comparison: dict) -> str:
-    """``ok``, ``forzada`` or ``bloqueada`` for an M4 report."""
+    """``ok``, ``forzada`` o ``bloqueada`` para un reporte M4."""
     if comparison["verificacion_vista"]["comparable"]:
         return "ok"
     return "forzada" if comparison["comparacion_forzada"] else "bloqueada"
@@ -55,17 +55,17 @@ def view_status(comparison: dict) -> str:
 def evaluate_batch(pipeline, pairs: List[PairGroundTruth], settings, ious: Sequence[float], output_dir: str,
                    config: dict, force: bool = False,
                    on_pair: Optional[Callable[[int, PairGroundTruth, str], None]] = None) -> dict:
-    """Analyze every pair, write its outputs and the evaluation, and return the record.
+    """Analiza cada par, escribe sus salidas y la evaluación, y devuelve el registro.
 
-    Args:
-        pipeline: A :class:`src.pipeline.orchestrator.PairPipeline`.
-        ious: IoU thresholds to count a damage as detected; the first is the main one.
-        output_dir: Gets ``evaluacion.json``/``.md`` and ``pares/<pNN>/`` per pair.
-        config: Settings to record in the evaluation (thresholds, batch, models).
-        on_pair: Called after each pair with its index, ground truth and view
-            status (``ok``, ``forzada``, ``bloqueada`` or the M1 error).
+    Argumentos:
+        pipeline: Un :class:`src.pipeline.orchestrator.PairPipeline`.
+        ious: Umbrales IoU para contar un daño como detectado; el primero es el principal.
+        output_dir: Recibe ``evaluacion.json``/``.md`` y ``pares/<pNN>/`` por par.
+        config: Ajustes a registrar en la evaluación (umbrales, lote, modelos).
+        on_pair: Se llama tras cada par con su índice, referencia y estado de
+            vista (``ok``, ``forzada``, ``bloqueada`` o el error de M1).
 
-    Returns:
+    Devuelve:
         ``{"configuracion", "iou_principal", "resumen": {iou: ...}, "pares": {iou: [...]}, "archivos"}``.
     """
     results: Dict[float, List[dict]] = {iou: [] for iou in ious}

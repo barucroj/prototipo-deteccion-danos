@@ -1,9 +1,9 @@
-"""Draw an M3 result: the damages and the part each one sits on.
+"""Dibuja un resultado de M3: los daños y la parte donde está cada uno.
 
-Unlike :func:`src.detection_common.visualize.draw_detections`, which draws
-every instance of one detector, this shows only what the report is about:
-each damage filled in, and the outline of the part it was assigned to. Parts
-without a damage are not drawn.
+A diferencia de :func:`src.detection_common.visualize.draw_detections`, que dibuja
+cada instancia de un detector, aquí solo se muestra lo que importa al reporte:
+cada daño relleno y el contorno de la parte asignada. Las partes sin daño no se
+dibujan.
 """
 
 from __future__ import annotations
@@ -14,17 +14,17 @@ import numpy as np
 from src.m3_damage.assignment.analyze import ImageAnalysis
 from src.detection_common.visualize import color_for_label, put_label
 
-#: BGR outline color of a part that holds a damage.
+#: Color BGR del contorno de una parte que tiene un daño.
 PART_COLOR = (255, 255, 255)
 UNASSIGNED_LABEL = "sin parte asignada"
 NO_DAMAGE_LABEL = "Sin danos detectados"
 
 
 def draw_analysis(image_bgr: np.ndarray, analysis: ImageAnalysis, mask_alpha: float = 0.5) -> np.ndarray:
-    """Return a copy of ``image_bgr`` with the damages and their parts drawn.
+    """Devuelve una copia de ``image_bgr`` con los daños y sus partes dibujados.
 
-    Line widths and text scale follow the image size, so a 4000x3000 photo
-    and a 640x640 one are equally readable once fitted to the screen.
+    El grosor de línea y el tamaño de texto siguen el tamaño de la imagen, así una
+    foto de 4000x3000 y una de 640x640 se leen igual ajustadas a la pantalla.
     """
     canvas = image_bgr.copy()
     height, width = canvas.shape[:2]
@@ -36,7 +36,7 @@ def draw_analysis(image_bgr: np.ndarray, analysis: ImageAnalysis, mask_alpha: fl
         put_label(canvas, NO_DAMAGE_LABEL, (int(10 * scale), int(40 * scale)), scale * 1.2, PART_COLOR)
         return canvas
 
-    # Part outlines first, so the damage fill and labels stay on top.
+    # Primero los contornos de partes, para que el relleno y las etiquetas de daños queden encima.
     used_parts = sorted({a.part_index for a in analysis.assignments if a.part_index is not None})
     for index in used_parts:
         contours, _ = cv2.findContours(parts.masks[index].astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)

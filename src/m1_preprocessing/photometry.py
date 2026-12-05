@@ -1,8 +1,8 @@
-"""Photometric corrections of M1: white balance, gamma, noise, histogram specification, CLAHE.
+"""Correcciones fotométricas de M1: balance de blancos, gamma, ruido, especificación de histograma, CLAHE.
 
-All functions take and return 8-bit BGR images of the same size, so boxes and
-masks are unaffected. The histogram steps work on the luminance (L of LAB) only,
-so hue is preserved, and, given a mask, only on the vehicle pixels.
+Todas reciben y devuelven imágenes BGR de 8 bits del mismo tamaño, así cajas y
+máscaras no cambian. Los pasos de histograma trabajan solo sobre la luminancia
+(L de LAB), así se conserva el tono y, con máscara, solo sobre el vehículo.
 """
 
 from __future__ import annotations
@@ -12,30 +12,30 @@ from typing import List, Optional, Tuple
 import cv2
 import numpy as np
 
-#: Masks with fewer pixels than this are treated as "no vehicle".
+#: Las máscaras con menos píxeles que esto se tratan como "sin vehículo".
 MIN_MASK_PIXELS = 100
 
 
 def luminance(image_bgr: np.ndarray) -> float:
-    """Mean L of LAB in [0, 1]."""
+    """Media de L de LAB en [0, 1]."""
     return float(cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB)[:, :, 0].mean() / 255.0)
 
 
 def sharpness(image_bgr: np.ndarray) -> float:
-    """Variance of the Laplacian (higher = sharper). Compare only at the same scale."""
+    """Varianza del Laplaciano (mayor = más nítida). Compara solo a la misma escala."""
     return float(cv2.Laplacian(cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var())
 
 
 def white_balance(image_bgr: np.ndarray, strength: float = 0.7) -> Tuple[np.ndarray, List[float]]:
-    """Gray-world white balance estimated on the whole scene.
+    """Balance de blancos de mundo gris estimado sobre toda la escena.
 
-    The background helps to estimate the light color, so the gains are computed
-    before any masking. Very dark and saturated pixels (5th/95th luminance
-    percentiles) are ignored and the gains are clipped to [0.7, 1.4], then
-    blended with ``strength`` (0 = off, 1 = full gray world).
+    El fondo ayuda a estimar el color de la luz, así las ganancias se calculan
+    antes de enmascarar. Se ignoran los píxeles muy oscuros y saturados
+    (percentiles 5 y 95 de luminancia), las ganancias se recortan a [0.7, 1.4] y
+    se mezclan con ``strength`` (0 = apagado, 1 = mundo gris completo).
 
-    Returns:
-        ``(image, gains)`` with the B, G, R gains applied.
+    Devuelve:
+        ``(image, gains)`` con las ganancias B, G, R aplicadas.
     """
     f = image_bgr.astype(np.float32)
     lum = f.mean(2)
@@ -48,10 +48,10 @@ def white_balance(image_bgr: np.ndarray, strength: float = 0.7) -> Tuple[np.ndar
 
 
 def auto_gamma(image_bgr: np.ndarray, target: float = 0.45) -> Tuple[np.ndarray, float]:
-    """Brighten a dark image so its median luminance reaches ``target``; never darkens.
+    """Aclara una imagen oscura hasta que su luminancia mediana llegue a ``target``; nunca oscurece.
 
-    Returns:
-        ``(image, gamma)``; ``gamma == 1.0`` means unchanged.
+    Devuelve:
+        ``(image, gamma)``; ``gamma == 1.0`` significa sin cambio.
     """
     L = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB)[:, :, 0]
     median = max(float(np.median(L)) / 255.0, 1e-3)
@@ -63,7 +63,7 @@ def auto_gamma(image_bgr: np.ndarray, target: float = 0.45) -> Tuple[np.ndarray,
 
 
 def noise_sigma(image_bgr: np.ndarray) -> float:
-    """Fast estimate of the Gaussian noise sigma (Immerkaer, 1996)."""
+    """Estimación rápida de la sigma del ruido gaussiano (Immerkaer, 1996)."""
     g = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY).astype(np.float64)
     k = np.array([[1, -2, 1], [-2, 4, -2], [1, -2, 1]], np.float64)
     h, w = g.shape
@@ -72,7 +72,7 @@ def noise_sigma(image_bgr: np.ndarray) -> float:
 
 
 def denoise(image_bgr: np.ndarray, h: float = 5.0) -> np.ndarray:
-    """Non-local means (color). Mild ``h`` so scratches are not smoothed away."""
+    """Medias no locales (color). ``h`` suave para no borrar los rayones."""
     return cv2.fastNlMeansDenoisingColored(image_bgr, None, h, h, 7, 21)
 
 
@@ -110,10 +110,10 @@ def match_histogram(image_bgr: np.ndarray, mask: Optional[np.ndarray],
 
 def clahe_masked(image_bgr: np.ndarray, mask: np.ndarray, clip_limit: float = 2.0,
                  tile_grid_size=(8, 8)) -> np.ndarray:
-    """CLAHE on L inside the vehicle only.
+    """CLAHE sobre L solo dentro del vehículo.
 
-    The background is filled with the mean car luminance first so it does not
-    bias the tiles on the car border. Unchanged when the mask is (nearly) empty.
+    Primero el fondo se rellena con la luminancia media del auto para no sesgar
+    los mosaicos del borde. Sin cambio si la máscara está (casi) vacía.
     """
     m = mask > 127
     if m.sum() < MIN_MASK_PIXELS:
@@ -124,16 +124,16 @@ def clahe_masked(image_bgr: np.ndarray, mask: np.ndarray, clip_limit: float = 2.
     tmp[~m] = int(L[m].mean())
     out = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=tuple(tile_grid_size)).apply(tmp)
     lab[:, :, 0] = np.where(m, out, L)
-    # Outside the mask the original pixels, exactly (the LAB round trip is off by one).
+    # Fuera de la máscara, los píxeles originales exactos (la ida y vuelta por LAB difiere en uno).
     return np.where(m[..., None], cv2.cvtColor(lab, cv2.COLOR_LAB2BGR), image_bgr)
 
 
 def flat_background(image_bgr: np.ndarray, mask: np.ndarray, color_rgb=(124, 116, 104),
                     dilate: int = 2, feather: float = 1.5) -> np.ndarray:
-    """Replace the background by a flat color (default: neutral gray, the ImageNet mean).
+    """Reemplaza el fondo por un color plano (por defecto gris neutro, la media de ImageNet).
 
-    The mask is dilated a little (bumpers and lights are not cut) and its
-    edge feathered (no artificial hard edge for the detectors to learn).
+    La máscara se dilata un poco (no se cortan defensas ni luces) y su borde se
+    difumina (sin un borde duro artificial que aprendan los detectores).
     """
     m = (mask > 127).astype(np.uint8)
     if dilate > 0:

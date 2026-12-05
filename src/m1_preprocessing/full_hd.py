@@ -1,31 +1,30 @@
-"""Bring any photo to exact Full HD without distorting it (thesis module M1).
+"""Lleva cualquier foto a Full HD exacto sin deformarla (módulo M1 de la tesis).
 
-The orientation is inferred from the photo itself, comparing its sides
-(after the EXIF rotation):
+La orientación se deduce de la propia foto, comparando sus lados (tras la
+rotación EXIF):
 
-* Portrait photo (height > width) -> 1080x1920 (width x height).
-* Landscape photo (width > height) -> 1920x1080.
-* Square photo (width == height) -> 1080x1080.
+* Foto vertical (alto > ancho) -> 1080x1920 (ancho x alto).
+* Foto horizontal (ancho > alto) -> 1920x1080.
+* Foto cuadrada (ancho == alto) -> 1080x1080.
 
-The scale is uniform, so the image is never stretched. Two framings:
+La escala es uniforme, así la imagen nunca se estira. Dos encuadres:
 
-* ``"vehicle"``: the largest window with the target aspect ratio that fits in
-  the photo, centered on the vehicle box (plus margin). Almost never adds
-  bands and spends the output pixels on the car. Used at inference.
-* ``"full"``: the whole photo, scaled to fit and centered, with bands of the
-  background color. Nothing is cut, so every annotation survives: used for
-  training data (close-ups where no vehicle is detected, e.g. CarDD).
+* ``"vehicle"``: la ventana más grande con la proporción destino que cabe en la
+  foto, centrada en la caja del vehículo (más margen). Casi nunca agrega bandas
+  y dedica los píxeles al auto. Se usa en inferencia.
+* ``"full"``: la foto completa, escalada para caber y centrada, con bandas del
+  color de fondo. No se corta nada y todas las anotaciones sobreviven: se usa
+  para datos de entrenamiento (acercamientos sin vehículo detectado, p. ej. CarDD).
 
-Smaller photos are enlarged, but only up to :data:`MAX_UPSCALE`. An
-enlargement by ``s`` has only ``1/s**2`` of its pixels backed by a camera
-sample; at ``s = 2`` that is 25 % and the whole upper octave of spatial
-frequencies (the 1-2 px detail where fine scratches live) is empty, i.e.
-entirely made up by the interpolation. Beyond that the photo is rejected
-instead: the "Full HD" would be invented, not measured. For a whole-frame
-photo the limit means a short side of at least 540 px (960x540).
+Las fotos menores se amplían, pero solo hasta :data:`MAX_UPSCALE`. Al ampliar
+por ``s``, solo ``1/s**2`` de los píxeles vienen de la cámara; con ``s = 2`` es
+el 25 % y la octava superior de frecuencias (el detalle de 1-2 px donde viven los
+rayones finos) la inventa la interpolación. Más allá, la foto se rechaza: el
+"Full HD" sería inventado, no medido. Para una foto completa el límite es un
+lado corto de al menos 540 px (960x540).
 
-Every call returns the 2x3 affine matrix original -> output so boxes, masks
-and annotations can be moved between both coordinate systems.
+Cada llamada devuelve la matriz afín 2x3 original -> salida para mover cajas,
+máscaras y anotaciones entre ambos sistemas de coordenadas.
 """
 
 from __future__ import annotations
@@ -37,13 +36,13 @@ import numpy as np
 
 FHD_LONG = 1920
 FHD_SHORT = 1080
-#: Largest accepted enlargement factor (see the module docstring).
+#: Factor máximo de ampliación aceptado (ver el docstring del módulo).
 MAX_UPSCALE = 2.0
 STEP_NAME = "full_hd"
 
 
 def orientation_from_size(width: int, height: int) -> str:
-    """``"vertical"`` (taller than wide), ``"horizontal"`` (wider than tall) or ``"cuadrada"``."""
+    """``"vertical"`` (más alta que ancha), ``"horizontal"`` (más ancha que alta) o ``"cuadrada"``."""
     if height > width:
         return "vertical"
     if width > height:
@@ -52,13 +51,13 @@ def orientation_from_size(width: int, height: int) -> str:
 
 
 def orientation_of(image: np.ndarray) -> str:
-    """Orientation of an (H, W[, C]) image; see :func:`orientation_from_size`."""
+    """Orientación de una imagen (H, W[, C]); ver :func:`orientation_from_size`."""
     h, w = image.shape[:2]
     return orientation_from_size(w, h)
 
 
 def fhd_size(orientation: str, long: int = FHD_LONG, short: int = FHD_SHORT) -> Tuple[int, int]:
-    """Output ``(width, height)``: 1080x1920 vertical, 1920x1080 horizontal, 1080x1080 square."""
+    """``(ancho, alto)`` de salida: 1080x1920 vertical, 1920x1080 horizontal, 1080x1080 cuadrada."""
     if orientation == "vertical":
         return short, long
     if orientation == "cuadrada":
@@ -68,11 +67,11 @@ def fhd_size(orientation: str, long: int = FHD_LONG, short: int = FHD_SHORT) -> 
 
 def window(img_w: int, img_h: int, box: Optional[Sequence[float]], tw: int, th: int,
            margin: float = 0.08, framing: str = "vehicle") -> Tuple[float, float, float, float]:
-    """Region ``(x0, y0, x1, y1)`` of the photo that becomes the output.
+    """Región ``(x0, y0, x1, y1)`` de la foto que se vuelve la salida.
 
-    It may extend past the photo (then the output gets bands): in ``"full"``
-    framing whenever the aspect ratios differ, in ``"vehicle"`` framing only
-    when the car plus margin does not fit in the largest inner window.
+    Puede salir de la foto (y la salida lleva bandas): con encuadre ``"full"``
+    cuando las proporciones difieren; con ``"vehicle"`` solo si el auto con su
+    margen no cabe en la ventana interior más grande.
     """
     ar = tw / th
     if framing == "full" or box is None:
@@ -93,7 +92,7 @@ def window(img_w: int, img_h: int, box: Optional[Sequence[float]], tw: int, th: 
 
 
 def affine(win: Sequence[float], tw: int, th: int) -> Tuple[np.ndarray, float]:
-    """Affine 2x3 original -> output (uniform scale + translation) and its scale."""
+    """Afín 2x3 original -> salida (escala uniforme + traslación) y su escala."""
     x0, y0, x1, y1 = win
     s = min(tw / (x1 - x0), th / (y1 - y0))
     ox = (tw - s * (x1 - x0)) / 2 - s * x0
@@ -103,9 +102,9 @@ def affine(win: Sequence[float], tw: int, th: int) -> Tuple[np.ndarray, float]:
 
 def warp(image: np.ndarray, matrix: np.ndarray, scale: float, tw: int, th: int,
          is_mask: bool = False, fill_rgb=(124, 116, 104)) -> np.ndarray:
-    """Apply :func:`affine`. Reductions use area interpolation (antialiasing), enlargements bicubic.
+    """Aplica :func:`affine`. Las reducciones usan interpolación por área (antialiasing); las ampliaciones, bicúbica.
 
-    Masks (uint8 {0, 255} or bool) are warped linearly and thresholded at 50 %.
+    Las máscaras (uint8 {0, 255} o bool) se transforman linealmente y se umbralizan al 50 %.
     """
     if is_mask:
         src = image.astype(np.uint8) * (255 if image.dtype == bool else 1)
@@ -114,7 +113,7 @@ def warp(image: np.ndarray, matrix: np.ndarray, scale: float, tw: int, th: int,
         return ((out > 127) * 255).astype(np.uint8)
     border = tuple(int(c) for c in fill_rgb[::-1]) if image.ndim == 3 else int(np.mean(fill_rgb))
     if scale < 1:
-        # warpAffine has no INTER_AREA: reduce with resize, then translate.
+        # warpAffine no tiene INTER_AREA: se reduce con resize y luego se traslada.
         small = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
         shift = np.array([[1, 0, matrix[0, 2]], [0, 1, matrix[1, 2]]], np.float64)
         return cv2.warpAffine(small, shift, (tw, th), flags=cv2.INTER_LINEAR,
@@ -126,12 +125,12 @@ def warp(image: np.ndarray, matrix: np.ndarray, scale: float, tw: int, th: int,
 def plan(image_shape: Tuple[int, int], box=None,
          framing: str = "vehicle", margin: float = 0.08, long: int = FHD_LONG,
          short: int = FHD_SHORT) -> dict:
-    """Decide the Full HD transformation of an image of ``image_shape`` (H, W) without applying it.
+    """Decide la transformación Full HD de una imagen de forma ``image_shape`` (H, W) sin aplicarla.
 
-    Returns:
-        The metadata step parameters: ``tam_salida``, ``orientacion``,
-        ``encuadre``, ``ventana_xyxy``, ``escala``, ``ampliada``, ``bandas``
-        and ``afin_original_a_salida`` (2x3, as nested lists).
+    Devuelve:
+        Los parámetros del paso para los metadatos: ``tam_salida``, ``orientacion``,
+        ``encuadre``, ``ventana_xyxy``, ``escala``, ``ampliada``, ``bandas`` y
+        ``afin_original_a_salida`` (2x3, como listas anidadas).
     """
     h, w = image_shape[:2]
     orientation = orientation_from_size(w, h)
@@ -155,7 +154,7 @@ def apply_plan(image: np.ndarray, params: dict, is_mask: bool = False, fill_rgb=
 
 
 def transform_boxes(boxes: np.ndarray, params: dict) -> np.ndarray:
-    """xyxy boxes (N, 4) from original to output pixels, clipped to the output."""
+    """Cajas xyxy (N, 4) de píxeles originales a píxeles de salida, recortadas a la salida."""
     m = np.array(params["afin_original_a_salida"], np.float64)
     tw, th = params["tam_salida"]
     out = np.asarray(boxes, np.float64).reshape(-1, 4).copy()

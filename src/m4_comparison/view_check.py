@@ -1,18 +1,18 @@
-"""Check that photos A and B show the same view of the car (thesis module M4).
+"""Verifica que las fotos A y B muestren la misma vista del auto (módulo M4 de la tesis).
 
-M4 compares positions, so two unrelated photos would give a report that looks
-valid and is full of false "new" damages. Before comparing, SIFT keypoints are
-matched between the photos and a homography is fitted with RANSAC:
+M4 compara posiciones, así dos fotos sin relación darían un reporte de aspecto
+válido lleno de daños "nuevos" falsos. Antes de comparar se emparejan puntos
+clave SIFT entre las fotos y se ajusta una homografía con RANSAC:
 
-* ``puntos`` counts the matches that agree with it;
-* ``solape`` is the IoU in B between the car of B and the car of A moved by it,
-  which separates the same view from two shots that merely share a panel.
+* ``puntos`` cuenta las coincidencias que concuerdan con ella;
+* ``solape`` es el IoU en B entre el auto de B y el auto de A movido por ella, lo
+  que separa la misma vista de dos tomas que solo comparten un panel.
 
-Only keypoints on the car are used (the union of the M2 part masks), because
-in a rental lot the background is the same for every car.
+Solo se usan puntos sobre el auto (la unión de las máscaras de partes de M2),
+porque en un lote de renta el fondo es el mismo para todos los autos.
 
-This does not prove it is the same vehicle: two identical units could pass.
-The thresholds are not calibrated: there are no real A/B pairs yet.
+Esto no prueba que sea el mismo vehículo: dos unidades idénticas podrían pasar.
+Los umbrales no están calibrados: aún no hay pares A/B reales.
 """
 
 from __future__ import annotations
@@ -22,12 +22,12 @@ from dataclasses import asdict, dataclass
 import cv2
 import numpy as np
 
-#: Minimum matches consistent with one homography.
+#: Mínimo de coincidencias consistentes con una homografía.
 DEFAULT_MIN_VIEW_POINTS = 40
-#: Minimum IoU between the car regions of A and B.
+#: IoU mínimo entre las regiones del auto en A y B.
 DEFAULT_MIN_VIEW_OVERLAP = 0.5
 
-#: Longest side used for the check; enough for SIFT and independent of the photo size.
+#: Lado más largo usado en la verificación; basta para SIFT y no depende del tamaño de la foto.
 MAX_SIDE = 1000
 MAX_KEYPOINTS = 2000
 RATIO_TEST = 0.75
@@ -37,7 +37,7 @@ MIN_MATCHES_FOR_HOMOGRAPHY = 8
 
 @dataclass(frozen=True)
 class ViewCheck:
-    """Result of the check, stored in the M4 report as ``verificacion_vista``."""
+    """Resultado de la verificación, guardado en el reporte M4 como ``verificacion_vista``."""
 
     comparable: bool
     puntos: int
@@ -50,14 +50,14 @@ class ViewCheck:
 
 
 def car_region(part_masks: np.ndarray, height: int, width: int) -> np.ndarray:
-    """Union of the (N, H, W) part masks; empty when M2 found no part."""
+    """Unión de las máscaras de partes (N, H, W); vacía si M2 no halló partes."""
     if len(part_masks) == 0:
         return np.zeros((height, width), dtype=bool)
     return part_masks.any(axis=0)
 
 
 def _prepare(image_bgr: np.ndarray, region: np.ndarray):
-    """Grayscale image and 0/255 mask, with the longest side at ``MAX_SIDE`` at most."""
+    """Imagen en grises y máscara 0/255, con el lado más largo a lo más ``MAX_SIDE``."""
     gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
     mask = region.astype(np.uint8) * 255
     scale = MAX_SIDE / max(gray.shape)
@@ -69,7 +69,7 @@ def _prepare(image_bgr: np.ndarray, region: np.ndarray):
 
 
 def _fit_homography(points_a, descriptors_a, points_b, descriptors_b):
-    """Homography from A to B and its number of inliers, ``(None, 0)`` if there is none."""
+    """Homografía de A a B y su número de inliers; ``(None, 0)`` si no hay."""
     if descriptors_a is None or descriptors_b is None or len(points_a) < 2 or len(points_b) < 2:
         return None, 0
     pairs = cv2.BFMatcher().knnMatch(descriptors_a, descriptors_b, k=2)
@@ -87,12 +87,12 @@ def _fit_homography(points_a, descriptors_a, points_b, descriptors_b):
 def check_same_view(image_a: np.ndarray, image_b: np.ndarray, region_a: np.ndarray, region_b: np.ndarray,
                     min_points: int = DEFAULT_MIN_VIEW_POINTS,
                     min_overlap: float = DEFAULT_MIN_VIEW_OVERLAP) -> ViewCheck:
-    """Decide whether A and B can be compared.
+    """Decide si A y B se pueden comparar.
 
-    Args:
-        image_a / image_b: BGR images.
-        region_a / region_b: Boolean car masks, see :func:`car_region`.
-        min_points / min_overlap: Both must be reached.
+    Argumentos:
+        image_a / image_b: Imágenes BGR.
+        region_a / region_b: Máscaras booleanas del auto, ver :func:`car_region`.
+        min_points / min_overlap: Ambos deben alcanzarse.
     """
     gray_a, mask_a = _prepare(image_a, region_a)
     gray_b, mask_b = _prepare(image_b, region_b)

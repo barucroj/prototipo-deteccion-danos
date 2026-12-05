@@ -1,11 +1,11 @@
-"""CLI entrypoint: run the trained car_parts detector over images.
+"""Punto de entrada CLI: corre el detector car_parts entrenado sobre imágenes.
 
-Usage:
+Uso:
     python -m src.m2_parts.predict <checkpoint.pth> <input_dir>
         <output_dir> [-n N] [--score-threshold T]
 
-Writes annotated copies for visual inspection. All the logic lives in
-:mod:`src.detection_common.predict`; this file only supplies the dataset config.
+Escribe copias anotadas para revisión visual. La lógica vive en
+:mod:`src.detection_common.predict`; este archivo solo aporta la config del dataset.
 """
 
 from src.detection_common import predict

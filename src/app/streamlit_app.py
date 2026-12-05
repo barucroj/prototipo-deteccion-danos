@@ -1,10 +1,10 @@
-"""Minimal web interface: upload a rental pair A/B and look at the result.
+"""Interfaz web mínima: sube un par de renta A/B y revisa el resultado.
 
     ./venv_cuda/Scripts/python.exe -m streamlit run src/app/streamlit_app.py
 
-Runs M1 -> M2 -> M3 -> M4 on the pair through :class:`src.pipeline.orchestrator.PairPipeline`.
-The models are loaded once per server process (``st.cache_resource``). A
-second mode evaluates a labeled batch (:mod:`src.app.evaluation_page`).
+Corre M1 -> M2 -> M3 -> M4 sobre el par con :class:`src.pipeline.orchestrator.PairPipeline`.
+Los modelos se cargan una vez por proceso del servidor (``st.cache_resource``). Un
+segundo modo evalúa un lote etiquetado (:mod:`src.app.evaluation_page`).
 """
 
 import json
@@ -41,9 +41,9 @@ def get_pipeline(parts_checkpoint: str, damage_checkpoint: str) -> PairPipeline:
 
 
 def save_upload(upload, folder: str) -> str:
-    """Write an uploaded file to disk: M1 validates and loads from a path.
+    """Guarda un archivo subido en disco: M1 valida y carga desde una ruta.
 
-    A and B go to separate folders, since both photos may share a name.
+    A y B van a carpetas distintas, pues ambas fotos pueden llamarse igual.
     """
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, os.path.basename(upload.name))

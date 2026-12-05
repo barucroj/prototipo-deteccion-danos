@@ -1,48 +1,48 @@
-"""Humans in the Loop "Car parts and car damages" dataset: Supervisely -> COCO.
+"""Dataset "Car parts and car damages" de Humans in the Loop: Supervisely -> COCO.
 
-Source: https://humansintheloop.org/resources/datasets/car-parts-and-car-damages-dataset/
-(CC0 1.0). Only the 998 **part** images are used. Note that the two folders of
-the download are named the other way round: the parts are in
-``Car damages dataset/File1`` (21 part classes) and the damages in
-``Car parts dataset/File1``.
+Fuente: https://humansintheloop.org/resources/datasets/car-parts-and-car-damages-dataset/
+(CC0 1.0). Solo se usan las 998 imágenes de **partes**. Las dos carpetas de la
+descarga tienen los nombres al revés: las partes están en
+``Car damages dataset/File1`` (21 clases) y los daños en ``Car parts dataset/File1``.
 
-Supervisely format: ``meta.json`` (classes) and, per image, ``ann/<image>.json``
-with ``size`` and ``objects``; each object is a ``polygon`` with
-``points.exterior`` and optional ``points.interior`` rings (holes), in pixels.
+Formato Supervisely: ``meta.json`` (clases) y, por imagen, ``ann/<image>.json``
+con ``size`` y ``objects``; cada objeto es un ``polygon`` con ``points.exterior``
+y anillos opcionales ``points.interior`` (huecos), en píxeles.
 
-COCO polygons cannot hold holes and :class:`CocoDetectionDataset` does not read
-RLE, so a polygon with holes (140 of 15,767, almost all doors: the hole is the
-window) is written as **several hole-free polygons** (:func:`polygon_pieces`):
-the exact mask (exterior minus holes) is cut by a 1-px column through each hole
-and the outer contours of the pieces become the COCO polygon list. The cost is
-that column of pixels per hole; IoU against the exact mask is checked in the
-tests and reported by the conversion. (A single "keyhole" ring was tried first:
-median IoU 0.98 but down to 0.74 when the cut crossed other edges.)
+Los polígonos COCO no admiten huecos y :class:`CocoDetectionDataset` no lee RLE,
+así que un polígono con huecos (140 de 15,767, casi todos puertas: el hueco es la
+ventana) se escribe como **varios polígonos sin huecos** (:func:`polygon_pieces`):
+la máscara exacta (exterior menos huecos) se corta con una columna de 1 px por
+cada hueco y los contornos externos de las piezas forman la lista de polígonos.
+El costo es esa columna de píxeles por hueco; el IoU contra la máscara exacta se
+verifica en las pruebas y lo reporta la conversión. (Primero se probó un solo
+anillo "ojo de cerradura": IoU mediano 0.98, pero hasta 0.74 cuando el corte
+cruzaba otros bordes.)
 
-Categories keep the original titles (``Front-door``...), ids 1..21 in
-alphabetical order; :mod:`src.m2_parts.class_map_hitl` maps them to the ten
-final classes.
+Las categorías conservan los títulos originales (``Front-door``...), ids 1..21 en
+orden alfabético; :mod:`src.m2_parts.class_map_hitl` las mapea a las diez clases.
 
-**Door criterion aligned with Roboflow** (decided 2026-11-06, option A): in
-HITL a door's polygon includes its window (and usually the mirror), which
-are also labeled apart; in Roboflow the door excludes them. :func:`fix_door`
-subtracts from each door the union of the windows (``Front-window``,
-``Back-window``) and mirrors that lie mostly inside it (more than
-:data:`DOOR_INSIDE` of their area), drops fragments under
-:data:`DOOR_MIN_FRAGMENT` of the original door area and discards the door if
-it keeps less than :data:`DOOR_MIN_KEPT` of it. The result is written as
-hole-free pieces like any other polygon with holes. Same rule on every split.
+**Criterio de puerta alineado con Roboflow** (decidido el 2026-11-06, opción A):
+en HITL el polígono de una puerta incluye su ventana (y casi siempre el espejo),
+que también se etiquetan aparte; en Roboflow la puerta los excluye.
+:func:`fix_door` resta a cada puerta la unión de las ventanas (``Front-window``,
+``Back-window``) y espejos que quedan mayormente dentro (más de
+:data:`DOOR_INSIDE` de su área), quita fragmentos menores a
+:data:`DOOR_MIN_FRAGMENT` del área original y descarta la puerta si conserva
+menos de :data:`DOOR_MIN_KEPT`. El resultado se escribe en piezas sin huecos.
+Misma regla en cada split.
 
-**Window frame removed** (decided 2026-11-06): after subtracting the windows
-the frame above them stayed in the door (median 5.3 % of its area) and took
-the box up to the roof; Roboflow's doors end at the window's lower edge.
-:func:`cut_frame` erases, column by column, the door pixels above the lower
-edge of the subtracted windows; outside the windows' columns it uses a line
-fitted to that edge (the belt line), so the pillars of the frame go too.
+**Marco de la ventana eliminado** (decidido el 2026-11-06): tras restar las
+ventanas, el marco sobre ellas quedaba en la puerta (mediana 5.3 % de su área) y
+subía la caja hasta el techo; en Roboflow las puertas terminan en el borde
+inferior de la ventana. :func:`cut_frame` borra, columna por columna, los píxeles
+de la puerta sobre el borde inferior de las ventanas restadas; fuera de esas
+columnas usa una recta ajustada a ese borde (la línea de cintura), así también se
+van los postes del marco.
 
-Splits are assigned by **base photo** (:func:`assign_splits`): every image of
-one group of near-duplicates goes to the same split, so a split cannot hold a
-copy of another split's photo (the leak found in Carparts-Seg).
+Los splits se asignan por **foto base** (:func:`assign_splits`): cada imagen de
+un grupo de casi duplicados va al mismo split, así ninguno contiene una copia de
+la foto de otro (la fuga hallada en Carparts-Seg).
 """
 
 from __future__ import annotations
@@ -60,17 +60,17 @@ DEFAULT_ROOT = os.path.join("data", "raw", "Car parts and car damages dataset", 
 DEFAULT_OUTPUT = os.path.join("data", "raw", "hitl_parts_coco")
 SPLITS = ("train", "val", "test")
 
-#: Door correction (option A, 2026-11-06).
+#: Corrección de puertas (opción A, 2026-11-06).
 DOOR_CLASSES = ("Front-door", "Back-door")
 DOOR_SUBTRACT = ("Front-window", "Back-window", "Mirror")
-DOOR_INSIDE = 0.5        # a window/mirror is subtracted if > 50 % of it lies inside the door
-DOOR_MIN_FRAGMENT = 0.05  # door fragments under 5 % of the original door area are dropped
-DOOR_MIN_KEPT = 0.4       # a door that loses more than 60 % of its area is discarded
-DOOR_WINDOWS = ("Front-window", "Back-window")  # their lower edge is the door's upper edge
-DOOR_REMOVE_FRAME = True  # cut the window frame above that edge (2026-11-06)
+DOOR_INSIDE = 0.5        # una ventana o espejo se resta si más del 50 % queda dentro de la puerta
+DOOR_MIN_FRAGMENT = 0.05  # se quitan fragmentos de puerta menores al 5 % del área original
+DOOR_MIN_KEPT = 0.4       # se descarta una puerta que pierde más del 60 % de su área
+DOOR_WINDOWS = ("Front-window", "Back-window")  # su borde inferior es el borde superior de la puerta
+DOOR_REMOVE_FRAME = True  # cortar el marco de la ventana sobre ese borde (2026-11-06)
 
 
-# ------------------------------------------------------------------------ geometry
+# ------------------------------------------------------------------------ geometría
 def polygon_area(points) -> float:
     p = np.asarray(points, dtype=float)
     if len(p) < 3:
@@ -80,7 +80,7 @@ def polygon_area(points) -> float:
 
 
 def polygon_mask(exterior, interiors: Sequence, width: int, height: int) -> np.ndarray:
-    """Exact mask: ``exterior`` filled, ``interiors`` erased (uint8 0/1)."""
+    """Máscara exacta: ``exterior`` relleno, ``interiors`` borrados (uint8 0/1)."""
     import cv2
 
     mask = np.zeros((height, width), np.uint8)
@@ -91,12 +91,12 @@ def polygon_mask(exterior, interiors: Sequence, width: int, height: int) -> np.n
 
 
 def polygon_pieces(exterior, interiors: Sequence, width: int, height: int) -> List[List[float]]:
-    """Flat COCO polygons, without holes, covering ``exterior`` minus ``interiors``.
+    """Polígonos COCO planos, sin huecos, que cubren ``exterior`` menos ``interiors``.
 
-    Without holes it is the exterior itself. With holes, the exact mask is cut
-    by a 1-px column through each hole's centroid and the pieces' outer
-    contours are returned; if a hole survives (the column missed it), it is
-    cut again through its own centroid.
+    Sin huecos es el propio exterior. Con huecos, la máscara exacta se corta con
+    una columna de 1 px por el centroide de cada hueco y se devuelven los
+    contornos externos de las piezas; si un hueco sobrevive (la columna no lo
+    tocó), se corta otra vez por su propio centroide.
     """
     import cv2
 
@@ -118,7 +118,7 @@ def polygon_pieces(exterior, interiors: Sequence, width: int, height: int) -> Li
 
 
 def mask_pieces(mask: np.ndarray) -> List[List[float]]:
-    """Flat COCO polygons, without holes, covering a binary mask (holes cut by 1-px columns)."""
+    """Polígonos COCO planos, sin huecos, que cubren una máscara binaria (huecos cortados con columnas de 1 px)."""
     import cv2
 
     mask = (mask > 0).astype(np.uint8).copy()
@@ -134,14 +134,14 @@ def mask_pieces(mask: np.ndarray) -> List[List[float]]:
 
 
 def cut_frame(door: np.ndarray, windows: np.ndarray) -> np.ndarray:
-    """``door`` without the pixels above the lower edge of ``windows`` (bool masks).
+    """``door`` sin los píxeles sobre el borde inferior de ``windows`` (máscaras bool).
 
-    The edge is the belt line: a line fitted to the window's lowest pixel per
-    column, using only the columns where that pixel is at or below its median
-    (the bottom of the window; its slanted sides would tilt the line and leave
-    a pillar of the frame standing), clamped to the range of those columns
-    and applied to every column. Where the window reaches below the line, the
-    window's own lowest pixel is used.
+    El borde es la línea de cintura: una recta ajustada al píxel más bajo de la
+    ventana por columna, usando solo las columnas donde ese píxel está en su
+    mediana o debajo (el fondo de la ventana; sus lados inclinados ladearían la
+    recta y dejarían un poste del marco en pie), acotada al rango de esas
+    columnas y aplicada a todas. Donde la ventana baja más que la recta, se usa
+    su propio píxel más bajo.
     """
     door = door.astype(bool)
     windows = windows.astype(bool)
@@ -166,14 +166,14 @@ def fix_door(door: np.ndarray, others: Sequence[np.ndarray], inside: float = DOO
              min_fragment: float = DOOR_MIN_FRAGMENT, min_kept: float = DOOR_MIN_KEPT,
              is_window: Optional[Sequence[bool]] = None, remove_frame: bool = False,
              info: Optional[dict] = None):
-    """Door mask minus the ``others`` (windows, mirrors) lying mostly inside it.
+    """Máscara de la puerta menos los ``others`` (ventanas, espejos) que quedan mayormente dentro.
 
-    With ``remove_frame``, the door pixels above the lower edge of the
-    subtracted windows (``is_window`` marks which ``others`` are windows) are
-    removed as well (:func:`cut_frame`). Returns ``(mask or None if discarded,
-    number of others subtracted)``; the mask is the input unchanged when
-    nothing is subtracted. ``info``, if given, receives ``frame_px`` (pixels
-    removed by the frame cut).
+    Con ``remove_frame`` también se quitan los píxeles de la puerta sobre el
+    borde inferior de las ventanas restadas (``is_window`` marca cuáles de
+    ``others`` son ventanas; ver :func:`cut_frame`). Devuelve ``(máscara o None
+    si se descarta, número de others restados)``; si no se resta nada, la
+    máscara es la entrada sin cambio. ``info``, si se da, recibe ``frame_px``
+    (píxeles quitados por el corte del marco).
     """
     import cv2
 
@@ -208,26 +208,26 @@ def fix_door(door: np.ndarray, others: Sequence[np.ndarray], inside: float = DOO
     return new, n
 
 
-# --------------------------------------------------------------------- conversion
+# --------------------------------------------------------------------- conversión
 def read_meta(root: str) -> List[str]:
     with open(os.path.join(root, "meta.json"), encoding="utf-8") as f:
         return sorted(c["title"] for c in json.load(f)["classes"])
 
 
 def list_images(root: str) -> List[str]:
-    """Image file names that have an annotation, sorted."""
+    """Nombres de imagen que tienen anotación, ordenados."""
     names = [os.path.basename(p)[:-len(".json")] for p in glob.glob(os.path.join(root, "File1", "ann", "*.json"))]
     return sorted(names)
 
 
 def convert(root: str, image_names: Optional[Iterable[str]] = None,
             door_fix: bool = True) -> Tuple[dict, dict]:
-    """COCO dict (and validation stats) for ``image_names`` (default: all).
+    """Dict COCO (y estadísticas de validación) para ``image_names`` (por defecto, todas).
 
-    Image ids are the position in the sorted list of all images + 1, so they
-    are stable across splits. Objects with fewer than 3 points, zero area or
-    an empty mask are dropped and counted in the stats. ``door_fix`` applies
-    :func:`fix_door` (stats under ``"door_fix"``).
+    Los ids de imagen son la posición en la lista ordenada de todas las imágenes
+    + 1, así son estables entre splits. Los objetos con menos de 3 puntos, área
+    cero o máscara vacía se quitan y se cuentan. ``door_fix`` aplica
+    :func:`fix_door` (estadísticas en ``"door_fix"``).
     """
     import cv2
 
@@ -340,13 +340,13 @@ def convert(root: str, image_names: Optional[Iterable[str]] = None,
 def assign_splits(groups: Mapping[str, str], seed: int = 0,
                   fractions: Sequence[float] = (0.8, 0.1, 0.1),
                   forced: Optional[Mapping[str, str]] = None) -> Dict[str, str]:
-    """``{image: split}`` assigning whole groups (base photos) to one split each.
+    """``{imagen: split}`` asignando grupos completos (fotos base) a un solo split.
 
-    Args:
-        groups: ``{image: group id}``; every image of a group gets the same split.
-        fractions: Target share of **groups** for train, val, test.
-        forced: ``{group id: split}`` for groups whose split is fixed
-            beforehand (e.g. ``"excluded"`` for copies of Roboflow val/test).
+    Argumentos:
+        groups: ``{imagen: id de grupo}``; todas las imágenes de un grupo van al mismo split.
+        fractions: Fracción objetivo de **grupos** para train, val y test.
+        forced: ``{id de grupo: split}`` para grupos con split fijo de antemano
+            (p. ej. ``"excluded"`` para copias de val/test de Roboflow).
     """
     forced = dict(forced or {})
     ids = sorted(set(groups.values()) - set(forced))
@@ -361,7 +361,7 @@ def assign_splits(groups: Mapping[str, str], seed: int = 0,
 
 
 def write_splits(root: str, output: str, split_of: Mapping[str, str]) -> Dict[str, dict]:
-    """Write ``instances_{split}.json`` for each split in ``split_of``; return the stats."""
+    """Escribe ``instances_{split}.json`` por cada split de ``split_of``; devuelve las estadísticas."""
     os.makedirs(output, exist_ok=True)
     out = {}
     for split in sorted(set(split_of.values())):

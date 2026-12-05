@@ -1,13 +1,12 @@
-"""Watch a training run from another terminal.
+"""Sigue una corrida de entrenamiento desde otra terminal.
 
-Usage:
+Uso:
     python -m src.detection_common.watch <output_dir> [--interval 5] [--once]
 
-Reads the ``status.json`` and ``metrics.json`` the trainer keeps up to date in
-the run's output folder (see :mod:`src.detection_common.audit`) and shows the
-current epoch, batch, progress bars, losses, ETAs, the best epoch so far and
-the per-epoch history. It only reads files, so it can be started, stopped and
-restarted at any time without touching the training process.
+Lee ``status.json`` y ``metrics.json`` de la carpeta de la corrida (ver
+:mod:`src.detection_common.audit`) y muestra época, lote, avance, pérdidas, ETA,
+mejor época e historial. Solo lee archivos: se puede iniciar y detener en
+cualquier momento sin tocar el entrenamiento.
 """
 
 from __future__ import annotations
@@ -48,7 +47,7 @@ def _epoch_scores(record: dict) -> tuple:
 
 
 def render(status: dict, history=None, now: float = None) -> str:
-    """Human-readable view of a ``status.json`` dict (plus optional history)."""
+    """Vista legible de un dict ``status.json`` (más el historial opcional)."""
     now = time.time() if now is None else now
     lines = []
     state = status.get("state", "?")

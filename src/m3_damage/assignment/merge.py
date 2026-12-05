@@ -1,25 +1,26 @@
-"""Merge duplicate damage detections: same type, same region (thesis module M3).
+"""Fusiona detecciones de daño duplicadas: mismo tipo, misma región (módulo M3 de la tesis).
 
-Mask R-CNN's NMS works on boxes, so one damage can come out twice: two masks
-of the same dent that overlap almost entirely, or a long scratch box that holds
-a shorter one. In M4 the extra copy becomes a false "new" damage.
+El NMS de Mask R-CNN trabaja con cajas, así un daño puede salir dos veces: dos
+máscaras de la misma abolladura casi superpuestas, o la caja de un rayón largo
+que contiene otro más corto. En M4 la copia extra se vuelve un daño "nuevo" falso.
 
-Two detections are merged when **all** of these hold:
+Dos detecciones se fusionan si se cumple **todo** esto:
 
-* same damage type;
-* same part instance (``part_index``), or both unassigned — distinct parts
-  keep distinct damages, e.g. two broken lamps under one huge detection;
-* their masks overlap: IoU >= ``min_iou`` **or** the smaller one lies inside
-  the other for at least ``min_containment`` of its area. IoU alone misses a
-  short scratch inside a long one (IoU 0.25, containment 0.99 in batch1 p01).
+* mismo tipo de daño;
+* misma instancia de parte (``part_index``), o ambas sin asignar; partes
+  distintas conservan daños distintos, p. ej. dos faros rotos bajo una sola
+  detección enorme;
+* sus máscaras se traslapan: IoU >= ``min_iou`` **o** la menor queda dentro de
+  la otra al menos en ``min_containment`` de su área. El IoU solo no detecta un
+  rayón corto dentro de uno largo (IoU 0.25, contención 0.99 en batch1 p01).
 
-Merging is transitive (connected components). The merged damage has the union
-mask, the box of that union and the highest confidence of the group; its part
-and ``pos_relativa`` are recomputed on the union mask by the caller.
+La fusión es transitiva (componentes conexas). El daño fusionado tiene la máscara
+unión, la caja de esa unión y la mayor confianza del grupo; quien llama recalcula
+su parte y ``pos_relativa`` sobre la máscara unión.
 
-Thresholds come from three cases of batch1 (p01, p06, p09): **uncalibrated**.
+Los umbrales salen de tres casos de batch1 (p01, p06, p09): **sin calibrar**.
 
-Pure numpy, no torch.
+Solo numpy, sin torch.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ DEFAULT_MERGE_CONTAINMENT = 0.8
 
 @dataclass(frozen=True)
 class MergeSettings:
-    """Whether and when same-type detections in the same region are merged."""
+    """Si se fusionan, y cuándo, las detecciones del mismo tipo en la misma región."""
 
     enabled: bool = True
     min_iou: float = DEFAULT_MERGE_IOU
@@ -55,11 +56,10 @@ def _boxes_touch(box_a: Sequence[float], box_b: Sequence[float]) -> bool:
 
 
 def mask_overlap(mask_a: np.ndarray, mask_b: np.ndarray) -> Tuple[float, float]:
-    """``(IoU, containment)`` of two boolean masks.
+    """``(IoU, contención)`` de dos máscaras booleanas.
 
-    Containment is ``area(a & b) / min(area(a), area(b))``: 1.0 when the
-    smaller mask lies entirely inside the larger one. Both are 0 if a mask is
-    empty.
+    La contención es ``area(a & b) / min(area(a), area(b))``: 1.0 si la máscara
+    menor queda toda dentro de la mayor. Ambas son 0 si una máscara está vacía.
     """
     either = mask_a | mask_b
     rows = np.flatnonzero(either.any(axis=1))
@@ -77,19 +77,19 @@ def mask_overlap(mask_a: np.ndarray, mask_b: np.ndarray) -> Tuple[float, float]:
 
 def merge_groups(names: Sequence[str], boxes: np.ndarray, masks: np.ndarray,
                  part_indices: Sequence[Optional[int]], settings: MergeSettings) -> List[List[int]]:
-    """Group the detections that are the same damage.
+    """Agrupa las detecciones que son el mismo daño.
 
-    Args:
-        names: Damage type per detection.
-        boxes: (N, 4) xyxy boxes, used only to skip pairs that cannot overlap.
-        masks: (N, H, W) boolean masks.
-        part_indices: Assigned part instance per detection (``None`` = no part).
-        settings: Thresholds; with ``enabled=False`` every detection is its own group.
+    Argumentos:
+        names: Tipo de daño por detección.
+        boxes: Cajas xyxy (N, 4), solo para saltar pares que no pueden traslaparse.
+        masks: Máscaras booleanas (N, H, W).
+        part_indices: Instancia de parte asignada por detección (``None`` = sin parte).
+        settings: Umbrales; con ``enabled=False`` cada detección es su propio grupo.
 
-    Returns:
-        Groups of detection indices, each sorted, ordered by their first index
-        (so the input order, by descending confidence, is kept). Every index
-        appears exactly once.
+    Devuelve:
+        Grupos de índices, cada uno ordenado, en orden de su primer índice (se
+        conserva el orden de entrada, por confianza descendente). Cada índice
+        aparece exactamente una vez.
     """
     n = len(names)
     parent = list(range(n))
@@ -118,7 +118,7 @@ def merge_groups(names: Sequence[str], boxes: np.ndarray, masks: np.ndarray,
 
 
 def mask_box(mask: np.ndarray) -> Optional[List[float]]:
-    """xyxy box of the True pixels (exclusive right/bottom edge, like torchvision), ``None`` if empty."""
+    """Caja xyxy de los píxeles True (borde derecho/inferior exclusivo, como torchvision); ``None`` si está vacía."""
     rows = np.flatnonzero(mask.any(axis=1))
     if rows.size == 0:
         return None
@@ -128,12 +128,12 @@ def mask_box(mask: np.ndarray) -> Optional[List[float]]:
 
 def merge_detections(names: Sequence[str], scores: np.ndarray, boxes: np.ndarray, masks: np.ndarray,
                      groups: Sequence[Sequence[int]]):
-    """Collapse each group into one detection.
+    """Reduce cada grupo a una detección.
 
-    Returns:
-        ``(names, scores, boxes, masks)`` with one entry per group: the
-        group's type, its highest score, the box of the union mask (the
-        union of the boxes if the masks are empty) and the union mask.
+    Devuelve:
+        ``(names, scores, boxes, masks)`` con una entrada por grupo: el tipo del
+        grupo, su mayor score, la caja de la máscara unión (la unión de las cajas
+        si las máscaras están vacías) y la máscara unión.
     """
     out_names, out_scores, out_boxes, out_masks = [], [], [], []
     for group in groups:
@@ -158,7 +158,7 @@ def merge_detections(names: Sequence[str], scores: np.ndarray, boxes: np.ndarray
 
 
 def add_merge_arguments(parser) -> None:
-    """``--no-merge``, ``--merge-iou`` and ``--merge-containment`` for the CLIs."""
+    """``--no-merge``, ``--merge-iou`` y ``--merge-containment`` para los CLI."""
     parser.add_argument("--no-merge", action="store_true",
                         help="do not merge same-type damages in the same region (M3)")
     parser.add_argument("--merge-iou", type=float, default=DEFAULT_MERGE_IOU,

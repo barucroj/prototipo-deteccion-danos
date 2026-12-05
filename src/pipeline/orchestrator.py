@@ -1,7 +1,7 @@
-"""Run a rental pair A/B through M1 -> M2 -> M3 -> M4 with each model loaded once.
+"""Pasa un par de renta A/B por M1 -> M2 -> M3 -> M4 cargando cada modelo una vez.
 
-:class:`PairPipeline` holds the parts and damage Mask R-CNNs; the web
-interface creates one and reuses it for every pair.
+:class:`PairPipeline` guarda las Mask R-CNN de partes y daños; la interfaz web
+crea una y la reutiliza en cada par.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from src.m4_comparison.view_check import (DEFAULT_MIN_VIEW_OVERLAP, DEFAULT_MIN_
                                           check_same_view)
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-#: Parts model retrained on M1 v2 images (car_parts/v4_mix_m1v2); the previous one was car_parts/v3_mix.
+#: Modelo de partes reentrenado con imágenes M1 v2 (car_parts/v4_mix_m1v2); el anterior era car_parts/v3_mix.
 DEFAULT_PARTS_CHECKPOINT = os.path.join(PROJECT_ROOT, "models", "checkpoints", "car_parts", "v4_mix_m1v2",
                                         "best_model.pth")
 DEFAULT_DAMAGE_CHECKPOINT = os.path.join(PROJECT_ROOT, "models", "checkpoints", "damage", "v2", "best_model.pth")
@@ -38,25 +38,24 @@ DEFAULT_DAMAGE_CHECKPOINT = os.path.join(PROJECT_ROOT, "models", "checkpoints", 
 
 @dataclass(frozen=True)
 class PipelineSettings:
-    """What the user can change between two runs without reloading the models.
+    """Lo que el usuario puede cambiar entre dos corridas sin recargar los modelos.
 
-    Args:
-        preprocess: Optical steps of M1. The current checkpoints were trained
-            on raw images, so highlight removal is off by default here. Models
-            retrained with ``--preprocess m1_v2`` take
+    Argumentos:
+        preprocess: Pasos ópticos de M1. Los checkpoints actuales se entrenaron
+            con imágenes crudas, así que por defecto aquí no se aplica ningún paso.
+            Los modelos reentrenados con ``--preprocess m1_v2`` usan
             :data:`src.m1_preprocessing.pipeline.INFERENCE_CONFIG`.
-        validate: Enforce the image size (short side of 800 px; with Full HD,
-            at least Full HD under ``require_full_hd`` or else an enlargement
-            smaller than x2) and, with the vehicle step, that there is a vehicle.
-        equalize_size: Reduce the larger photo of the pair to the long side of
-            the other (M1, :mod:`src.m1_preprocessing.pair_size`); on by default.
-            Not needed with Full HD, which gives both photos the same size.
-        merge: Merging of same-type damages in the same region (M3); on by default.
-        hysteresis_threshold: Low threshold of the hysteresis of M4: a damage
-            of one photo is searched among the detections of the other down
-            to this confidence before calling it new or not visible
-            (:mod:`src.m4_comparison.damages`). ``None`` turns it off; at or
-            above ``damage_threshold`` it has no effect.
+        validate: Exige el tamaño de imagen (lado corto de 800 px; con Full HD, al
+            menos Full HD con ``require_full_hd`` o una ampliación menor a x2) y,
+            con el paso de vehículo, que haya un vehículo.
+        equalize_size: Reduce la foto mayor del par al lado largo de la otra (M1,
+            :mod:`src.m1_preprocessing.pair_size`); activo por defecto. No hace
+            falta con Full HD, que ya da a ambas fotos el mismo tamaño.
+        merge: Fusión de daños del mismo tipo en la misma región (M3); activa por defecto.
+        hysteresis_threshold: Umbral bajo de la histéresis de M4: un daño de una
+            foto se busca entre las detecciones de la otra hasta esta confianza
+            antes de llamarlo nuevo o no visible (:mod:`src.m4_comparison.damages`).
+            ``None`` la apaga; igual o mayor a ``damage_threshold`` no tiene efecto.
     """
 
     preprocess: PreprocessConfig = field(default_factory=PreprocessConfig)
@@ -75,16 +74,16 @@ class PipelineSettings:
 
 @dataclass
 class ImageResult:
-    """One photo of the pair after M1 and M3.
+    """Una foto del par tras M1 y M3.
 
-    Args:
-        image: The BGR image the detectors saw (after M1).
-        metadata: M1 metadata (source file, size, transformations).
-        analysis: M3 result (report + masks).
-        seconds: Wall time of M1 and of M2+M3, ``{"m1": .., "m2_m3": ..}``.
-        support: Detections between the hysteresis threshold and the damage
-            threshold, only used by M4 as partners; ``None`` without hysteresis.
-        vehicle_mask: Vehicle mask of M1 (uint8 {0, 255}), when M1 computed one.
+    Argumentos:
+        image: La imagen BGR que vieron los detectores (tras M1).
+        metadata: Metadatos de M1 (archivo de origen, tamaño, transformaciones).
+        analysis: Resultado de M3 (reporte + máscaras).
+        seconds: Tiempo real de M1 y de M2+M3, ``{"m1": .., "m2_m3": ..}``.
+        support: Detecciones entre el umbral de histéresis y el de daño; solo las
+            usa M4 como parejas. ``None`` sin histéresis.
+        vehicle_mask: Máscara del vehículo de M1 (uint8 {0, 255}), si M1 la calculó.
     """
 
     image: np.ndarray
@@ -97,9 +96,9 @@ class ImageResult:
 
 @dataclass
 class PairResult:
-    """Both images plus the M4 report and its change map (BGR, drawn on B).
+    """Ambas imágenes más el reporte M4 y su mapa de cambios (BGR, dibujado sobre B).
 
-    ``change_map`` is ``None`` when the pair failed the view check.
+    ``change_map`` es ``None`` si el par no pasó la verificación de vista.
     """
 
     a: ImageResult
@@ -108,7 +107,7 @@ class PairResult:
     change_map: Optional[np.ndarray]
 
     def to_json(self) -> dict:
-        """JSON-serializable record of the whole pair (no masks or pixels)."""
+        """Registro serializable a JSON de todo el par (sin máscaras ni píxeles)."""
         return {
             "A": {"m1": self.a.metadata, "m3": self.a.analysis.report, "segundos": self.a.seconds},
             "B": {"m1": self.b.metadata, "m3": self.b.analysis.report, "segundos": self.b.seconds},
@@ -117,7 +116,7 @@ class PairResult:
 
 
 class PairPipeline:
-    """The orchestrator. Pass loaded models in, or build them with :meth:`from_checkpoints`."""
+    """El orquestador. Recibe modelos ya cargados o los construye con :meth:`from_checkpoints`."""
 
     def __init__(self, parts_model, part_categories: Dict[int, str],
                  damage_model, damage_categories: Dict[int, str], device,
@@ -145,10 +144,10 @@ class PairPipeline:
     def preprocess(self, path: str, label: str, settings: PipelineSettings, file_name: Optional[str] = None,
                    max_long_side: Optional[int] = None,
                    reference=None) -> Tuple[PreprocessResult, float]:
-        """M1 on one photo file; returns the result and its wall time in seconds.
+        """M1 sobre un archivo de foto; devuelve el resultado y su tiempo real en segundos.
 
-        Raises:
-            ImageValidationError: when M1 rejects the file.
+        Lanza:
+            ImageValidationError: si M1 rechaza el archivo.
         """
         start = time.perf_counter()
         pre = preprocess_file(path, settings.preprocess, validate=settings.validate,
@@ -160,7 +159,7 @@ class PairPipeline:
 
     def detect(self, pre: PreprocessResult, label: str, settings: PipelineSettings,
                m1_seconds: float = 0.0) -> ImageResult:
-        """M2+M3 on an image already through M1."""
+        """M2+M3 sobre una imagen que ya pasó por M1."""
         low = settings.hysteresis_threshold
         hysteresis = low is not None and low < settings.damage_threshold
         start = time.perf_counter()
@@ -180,27 +179,27 @@ class PairPipeline:
 
     def analyze_image(self, path: str, label: str, settings: PipelineSettings,
                       file_name: Optional[str] = None, max_long_side: Optional[int] = None) -> ImageResult:
-        """M1 then M2+M3 on one photo file.
+        """M1 y luego M2+M3 sobre un archivo de foto.
 
-        Args:
-            max_long_side: Long-side limit set by :meth:`analyze_pair` to
-                equalize A and B; ``None`` keeps the size.
+        Argumentos:
+            max_long_side: Límite de lado largo que fija :meth:`analyze_pair` para
+                igualar A y B; ``None`` conserva el tamaño.
 
-        Raises:
-            ImageValidationError: when M1 rejects the file.
+        Lanza:
+            ImageValidationError: si M1 rechaza el archivo.
         """
         pre, m1_seconds = self.preprocess(path, label, settings, file_name, max_long_side)
         return self.detect(pre, label, settings, m1_seconds)
 
     def compare(self, result_a: ImageResult, result_b: ImageResult, settings: PipelineSettings,
                 force: bool = False) -> Tuple[dict, Optional[np.ndarray]]:
-        """M4 on two analyzed images: view check, report and change map.
+        """M4 sobre dos imágenes analizadas: verificación de vista, reporte y mapa de cambios.
 
-        Args:
-            force: Compare even if the view check fails. Recorded in the report.
+        Argumentos:
+            force: Compara aunque falle la verificación de vista. Se registra en el reporte.
 
-        Returns:
-            The M4 report and the change map, ``None`` for a blocked pair.
+        Devuelve:
+            El reporte M4 y el mapa de cambios (``None`` en un par bloqueado).
         """
         analysis_a, analysis_b = result_a.analysis, result_b.analysis
         view = check_same_view(result_a.image, result_b.image,
@@ -227,12 +226,12 @@ class PairPipeline:
     def analyze_pair(self, path_a: str, path_b: str, settings: Optional[PipelineSettings] = None,
                      name_a: Optional[str] = None, name_b: Optional[str] = None,
                      force: bool = False) -> PairResult:
-        """Both photos of a rental through every module.
+        """Ambas fotos de una renta por todos los módulos.
 
-        Both files go through M1 before any detector runs, so a rejected
-        photo B does not cost an inference on A. With ``equalize_size`` (and
-        no Full HD) the larger photo is reduced to the long side of the
-        other. With ``match_pair`` B is matched to A's histogram.
+        Los dos archivos pasan por M1 antes de correr cualquier detector, así una
+        foto B rechazada no cuesta una inferencia sobre A. Con ``equalize_size``
+        (y sin Full HD) la foto mayor se reduce al lado largo de la otra. Con
+        ``match_pair`` B se iguala al histograma de A.
         """
         settings = settings or PipelineSettings()
         config = settings.preprocess
@@ -253,20 +252,21 @@ class PairPipeline:
 
     def analyze_session(self, shots: Sequence[Tuple[str, str, str]], settings: Optional[PipelineSettings] = None,
                         force: bool = False, shot_table: Sequence[dict] = SHOTS) -> List[dict]:
-        """The 8 shots of an inspection session (web interface).
+        """Las 8 tomas de una sesión de inspección (interfaz web).
 
-        Args:
-            shots: ``(shot_id, path_a, path_b)`` in upload order; must match
-                ``shot_table`` exactly (:func:`src.m1_preprocessing.session.validate_session`).
+        Argumentos:
+            shots: ``(shot_id, path_a, path_b)`` en orden de carga; deben coincidir
+                exactamente con ``shot_table``
+                (:func:`src.m1_preprocessing.session.validate_session`).
 
-        Returns:
-            One ``{"toma", "estado", "motivo", "codigo", "resultado"}`` per
-            shot: ``estado`` is ``"ok"`` or ``"rechazada"``; ``motivo`` the
-            message for the user and ``codigo`` the error code (``None`` when
-            ok); ``resultado`` the :class:`PairResult` (``None`` when rejected).
+        Devuelve:
+            Un ``{"toma", "estado", "motivo", "codigo", "resultado"}`` por toma:
+            ``estado`` es ``"ok"`` o ``"rechazada"``; ``motivo`` el mensaje para el
+            usuario y ``codigo`` el código de error (``None`` si ok); ``resultado``
+            el :class:`PairResult` (``None`` si se rechazó).
 
-        Raises:
-            ImageValidationError: ``code="sesion"`` when the shots are not the expected ones.
+        Lanza:
+            ImageValidationError: ``code="sesion"`` si las tomas no son las esperadas.
         """
         validate_session([shot_id for shot_id, _, _ in shots], shot_table)
         out = []

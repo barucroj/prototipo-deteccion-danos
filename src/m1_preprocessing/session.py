@@ -1,14 +1,14 @@
-"""The 8 shots of an inspection session (thesis module M1).
+"""Las 8 tomas de una sesión de inspección (módulo M1 de la tesis).
 
-The web interface asks for the shots in a fixed order (phone camera):
+La interfaz web pide las tomas en orden fijo (cámara del teléfono):
 
-* I1, I2, I3 (left side) and D1, D2, D3 (right side), at 1.5 m;
-* F (front) and T (rear), at 2.5 m.
+* I1, I2, I3 (lado izquierdo) y D1, D2, D3 (lado derecho), a 1.5 m;
+* F (frente) y T (trasera), a 2.5 m.
 
-Each shot has a photo A (delivery) and a photo B (return). The interface
-already checks the upload; M1 checks again on the server that the session is
-complete and in order. The orientation is not imposed by the shot: M1 infers
-it from each photo (:func:`src.m1_preprocessing.full_hd.orientation_from_size`).
+Cada toma tiene una foto A (entrega) y una foto B (devolución). La interfaz ya
+revisa la carga; M1 vuelve a verificar en el servidor que la sesión esté completa
+y en orden. La toma no impone la orientación: M1 la deduce de cada foto
+(:func:`src.m1_preprocessing.full_hd.orientation_from_size`).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from typing import Dict, List, Sequence
 
 from src.m1_preprocessing.validation import ImageValidationError
 
-#: Shots in upload order: ``{"id", "nombre", "distancia_m"}``.
+#: Tomas en orden de carga: ``{"id", "nombre", "distancia_m"}``.
 SHOTS: List[Dict] = (
     [{"id": f"I{i}", "nombre": f"Lateral izquierdo {i}", "distancia_m": 1.5} for i in (1, 2, 3)]
     + [{"id": f"D{i}", "nombre": f"Lateral derecho {i}", "distancia_m": 1.5} for i in (1, 2, 3)]
@@ -34,10 +34,10 @@ def shot(shot_id: str, shots: Sequence[dict] = SHOTS) -> dict:
 
 
 def validate_session(shot_ids: Sequence[str], shots: Sequence[dict] = SHOTS) -> None:
-    """The uploaded shots must be exactly the configured ones, in order.
+    """Las tomas subidas deben ser exactamente las configuradas, en orden.
 
-    Raises:
-        ImageValidationError: ``code="sesion"`` with the first problem found.
+    Lanza:
+        ImageValidationError: ``code="sesion"`` con el primer problema encontrado.
     """
     expected = [s["id"] for s in shots]
     ids = list(shot_ids)
