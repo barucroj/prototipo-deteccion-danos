@@ -61,9 +61,6 @@ def sidebar() -> PipelineSettings:
     equalize_size = st.sidebar.checkbox(
         "Igualar el tamaño de A y B", value=True,
         help="Reduce la foto más grande al lado largo de la otra; la más chica nunca se agranda.")
-    specular = st.sidebar.checkbox(
-        "Reducir reflejos especulares", value=False,
-        help="Los modelos vigentes (car_parts/v3_mix, damage/v2) se entrenaron con imágenes crudas.")
     clahe = st.sidebar.checkbox("CLAHE", value=False)
 
     st.sidebar.subheader("M2 / M3. Detección")
@@ -98,7 +95,7 @@ def sidebar() -> PipelineSettings:
         st.caption(f"Partes: `{os.path.relpath(DEFAULT_PARTS_CHECKPOINT, PROJECT_ROOT)}`")
         st.caption(f"Daños: `{os.path.relpath(DEFAULT_DAMAGE_CHECKPOINT, PROJECT_ROOT)}`")
 
-    return PipelineSettings(preprocess=PreprocessConfig(specular=specular, clahe=clahe), validate=validate,
+    return PipelineSettings(preprocess=PreprocessConfig(clahe=clahe), validate=validate,
                             equalize_size=equalize_size, part_threshold=part_threshold, damage_threshold=damage_threshold,
                             min_overlap=min_overlap, part_max_distance=part_max_distance,
                             merge=MergeSettings(merge_enabled, merge_iou, merge_containment),

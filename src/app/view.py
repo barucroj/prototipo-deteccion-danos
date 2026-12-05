@@ -6,6 +6,7 @@ tested with plain dicts.
 
 from __future__ import annotations
 
+import json
 from typing import List, Optional, Tuple
 
 import cv2
@@ -116,3 +117,47 @@ def to_display(image_bgr: np.ndarray, max_side: int = 1600) -> np.ndarray:
         image_bgr = cv2.resize(image_bgr, (int(round(width * scale)), int(round(height * scale))),
                                interpolation=cv2.INTER_AREA)
     return cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
+
+
+#: Names shown for the sections of the pair report (``PairResult.to_json``); other keys are humanized.
+REPORT_SECTIONS = {
+    "m4": "Comparación A ↔ B (M4)", "A": "Imagen A", "B": "Imagen B",
+    "m1": "Preparación de la foto (M1)", "m3": "Partes y daños (M2 · M3)", "segundos": "Tiempos (s)",
+}
+
+
+def report_label(key: str) -> str:
+    """How a key of the JSON report is shown: its section name, or the key with spaces."""
+    return REPORT_SECTIONS.get(key) or key.replace("_", " ").capitalize()
+
+
+def report_value(value) -> str:
+    """One value of the JSON report as text: Sí/No, rounded numbers, lists inline, ``—`` for empty."""
+    if value is None or value == "" or value == []:
+        return "—"
+    if isinstance(value, bool):
+        return "Sí" if value else "No"
+    if isinstance(value, float):
+        return f"{round(value, 4):g}"
+    if isinstance(value, list) and all(not isinstance(v, (dict, list)) for v in value):
+        return ", ".join(report_value(v) for v in value)
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False)
+    return str(value)
+
+
+def is_table(value) -> bool:
+    """A list of records: shown as a table instead of a key-value list."""
+    return isinstance(value, list) and any(isinstance(v, dict) for v in value)
+
+
+def report_fields(data: dict) -> List[Tuple[str, str]]:
+    """The plain fields of a report object (no nested objects nor lists of records), as (label, text)."""
+    return [(report_label(k), report_value(v)) for k, v in data.items()
+            if not isinstance(v, dict) and not is_table(v)]
+
+
+def report_table(items: list) -> List[dict]:
+    """Rows of a list of records; every cell as text so mixed types never break the table."""
+    return [{report_label(k): report_value(v) for k, v in item.items()} if isinstance(item, dict)
+            else {"Valor": report_value(item)} for item in items]

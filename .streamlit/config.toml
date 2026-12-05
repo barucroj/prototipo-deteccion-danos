@@ -4,10 +4,20 @@
 
 [theme]
 base = "light"
-primaryColor = "#6c1d45"
-backgroundColor = "#faf9f6"
-secondaryBackgroundColor = "#f0ede6"
-textColor = "#1f2328"
+primaryColor = "#642C4C"
+backgroundColor = "#F5F5F2"
+secondaryBackgroundColor = "#EEEEEA"
+textColor = "#24272D"
+linkColor = "#642C4C"
+borderColor = "#E3E3DF"
+dataframeBorderColor = "#E3E3DF"
+showWidgetBorder = true
+baseRadius = "0.5rem"
+buttonRadius = "0.5rem"
+font = "'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+headingFont = "'Segoe UI Variable Display', 'Segoe UI', Inter, system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+codeFont = "'Cascadia Mono', 'JetBrains Mono', Consolas, ui-monospace, monospace"
+headingFontWeights = [650, 600, 600, 600, 600, 600]
 
 [client]
 # Hides the "Deploy" button and the developer menu, which are in English.

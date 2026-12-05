@@ -44,6 +44,16 @@ def test_guide_page_renders_with_its_example_images():
     app = AppTest.from_function(_guide, default_timeout=60)
     app.run()
     assert not app.exception
-    assert app.title[0].value == "Cómo usar el sistema"
+    assert app.title[0].value == "Cómo usar"
     text = " ".join(m.value for m in app.markdown)
     assert "Ver únicamente los daños" in text and "Ver únicamente las partes del vehículo" in text
+
+
+def test_every_page_has_the_tt_header_and_the_legal_footer():
+    app = AppTest.from_file(APP, default_timeout=60)
+    app.run()
+    assert not app.exception
+    assert app.title[0].value == "Detección de daños vehiculares"
+    text = " ".join(m.value for m in app.markdown)
+    assert "2027-1-0005" in text and "Antonio Baruc Rojas Cuapio" in text
+    assert [e.proto.popover.label for e in app.get("popover")] == ["Marco legal", "Términos y condiciones", "Aviso de privacidad"]

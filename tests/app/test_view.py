@@ -81,3 +81,16 @@ def test_thumbnail_is_small_upright_and_reports_the_upright_size():
     assert size == (1080, 1920) and max(image.shape[:2]) == 360 and image.shape[0] > image.shape[1]
     assert orientation_label(*size) == "vertical"
     assert thumbnail(b"not an image") is None
+
+
+def test_report_view_splits_fields_objects_and_tables():
+    from src.app.view import is_table, report_fields, report_label, report_table, report_value
+
+    data = {"comparacion_forzada": False, "solape": 0.972412, "bbox": [1, 2.5], "parte": None,
+            "resumen": {"nuevos": 1}, "danos": [{"id_b": None, "confianza": 0.99}], "vacia": []}
+    assert report_fields(data) == [("Comparacion forzada", "No"), ("Solape", "0.9724"), ("Bbox", "1, 2.5"),
+                                   ("Parte", "—"), ("Vacia", "—")]
+    assert is_table(data["danos"]) and not is_table(data["bbox"]) and not is_table(data["vacia"])
+    assert report_table(data["danos"]) == [{"Id b": "—", "Confianza": "0.99"}]
+    assert report_label("m4") == "Comparación A ↔ B (M4)"
+    assert report_value({"a": 1}) == '{"a": 1}'
