@@ -59,7 +59,7 @@ class PipelineSettings:
             above ``damage_threshold`` it has no effect.
     """
 
-    preprocess: PreprocessConfig = field(default_factory=lambda: PreprocessConfig(specular=False))
+    preprocess: PreprocessConfig = field(default_factory=PreprocessConfig)
     validate: bool = True
     equalize_size: bool = True
     part_threshold: float = DEFAULT_PART_THRESHOLD

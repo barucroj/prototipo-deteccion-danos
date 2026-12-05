@@ -17,7 +17,7 @@ from PIL import Image
 
 from src.m1_preprocessing.validation import ImageValidationError
 from src.m4_comparison.damages import NUEVO
-from src.pipeline.orchestrator import PROJECT_ROOT
+from src.pipeline.orchestrator import DEFAULT_DAMAGE_CHECKPOINT, DEFAULT_PARTS_CHECKPOINT, PROJECT_ROOT
 
 from system_pairs import PAIR_CLEAN, PAIR_WITH_NEW, pair_paths
 
@@ -65,7 +65,7 @@ def test_rf03_exif_orientation_is_corrected_and_optical_steps_are_off(pipeline, 
     steps = [t["nombre"] for t in meta["transformaciones"]]
     assert "orientacion_exif" in steps
     assert (meta["width"], meta["height"]) == (meta["height_original"], meta["width_original"])
-    assert "reflejos_especulares" not in steps and "clahe" not in steps
+    assert "clahe" not in steps
 
 
 # --------------------------------------------------------------- RF04 - RF07
@@ -169,8 +169,8 @@ def test_rnf04_models_are_loaded_once_and_reused(pipeline, official_settings, mo
 
 def test_rnf05_results_record_models_thresholds_and_transformations(result_with_new, official_settings):
     comparison = result_with_new.comparison
-    assert comparison["modelos"]["partes"].endswith(os.path.join("v3_mix", "best_model.pth"))
-    assert comparison["modelos"]["danos"].endswith(os.path.join("v2", "best_model.pth"))
+    assert comparison["modelos"]["partes"] == DEFAULT_PARTS_CHECKPOINT
+    assert comparison["modelos"]["danos"] == DEFAULT_DAMAGE_CHECKPOINT
     assert comparison["umbral_distancia"] == official_settings.damage_max_distance
     assert comparison["umbral_distancia_partes"] == official_settings.part_max_distance
     report_b = result_with_new.b.analysis.report

@@ -6,11 +6,11 @@ Punto de entrada: `pipeline.preprocess_file(path, config, ...)` (un archivo) o `
 
 | Preset | Uso | Pasos |
 |---|---|---|
-| `PreprocessConfig()` | comportamiento anterior (checkpoints actuales, entrenados con imágenes crudas) | reflejos especulares, tamaño original |
+| `PreprocessConfig()` | sin pasos ópticos (checkpoints entrenados con imágenes crudas) | validación y carga, tamaño original |
 | `TRAINING_CONFIG` (variante `m1_v2` del trainer) | reentrenar M2/M3 | balance de blancos → gamma si está oscura → **Full HD (encuadre completo)** → quitar ruido si está oscura → CLAHE. **Sin** quitar el fondo: muchas fotos del dataset son acercamientos sin el auto completo |
 | `INFERENCE_CONFIG` | interfaz web, con modelos reentrenados con `m1_v2` | lo de entrenamiento + vehículo presente (Mask R-CNN) + máscara U2-Net + especificación de histograma B→A + CLAHE solo sobre el auto + **fondo gris** (124,116,104) |
 
-Reentrenar: `--preprocess m1_v2` (o `m1_v2_specular`) en el trainer compartido. Las cajas, máscaras y áreas de las anotaciones se transforman con la misma matriz (`torch_transform.transform_target`).
+Reentrenar: `--preprocess m1_v2` en el trainer compartido. Las cajas, máscaras y áreas de las anotaciones se transforman con la misma matriz (`torch_transform.transform_target`).
 
 ## Orden (con todo activado)
 
@@ -19,8 +19,8 @@ Reentrenar: `--preprocess m1_v2` (o `m1_v2_specular`) en el trainer compartido. 
 4. Máscara del vehículo con U2-Net reentrenada, **sobre la foto original** (en el cuadro Full HD las bandas grises harían que toda la foto pareciera "saliente").
 5. Balance de blancos (gray-world, escena completa) y gamma si la foto está oscura.
 6. **Full HD exacto sin deformar** (`full_hd.py`): vertical → 1080×1920, horizontal → 1920×1080. La máscara se transforma con la misma afín.
-7. Quitar ruido (solo fotos oscuras con ruido). 8. Reflejos especulares (opcional).
-9. Especificación de histograma B → A (solo píxeles del auto). 10. CLAHE (solo sobre el auto si hay máscara). 11. Fondo gris.
+7. Quitar ruido (solo fotos oscuras con ruido).
+8. Especificación de histograma B → A (solo píxeles del auto). 9. CLAHE (solo sobre el auto si hay máscara). 10. Fondo gris.
 
 ## Orientación y tamaño
 

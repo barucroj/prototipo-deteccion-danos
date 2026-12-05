@@ -21,7 +21,6 @@ from __future__ import annotations
 import time
 from typing import Dict, List, Optional
 
-from dataclasses import replace
 
 import cv2
 import numpy as np
@@ -35,11 +34,8 @@ BASELINE = "raw"
 #: Variant name -> M1 configuration (``None`` = images untouched).
 VARIANTS: Dict[str, Optional[PreprocessConfig]] = {
     BASELINE: None,
-    "specular": PreprocessConfig(specular=True, clahe=False),
-    "clahe": PreprocessConfig(specular=False, clahe=True),
-    "both": PreprocessConfig(specular=True, clahe=True),
+    "clahe": PreprocessConfig(clahe=True),
     "m1_v2": TRAINING_CONFIG,
-    "m1_v2_specular": replace(TRAINING_CONFIG, specular=True),
 }
 
 
@@ -74,8 +70,7 @@ class PreprocessTransform:
         return torch.from_numpy(out).permute(2, 0, 1), target
 
     def __repr__(self):
-        steps = [step for step, on in (("specular", self.config.specular),
-                                       ("clahe", self.config.clahe)) if on]
+        steps = [step for step, on in (("clahe", self.config.clahe),) if on]
         label = self.name or "+".join(steps) or "none"
         return f"M1Preprocess({label})"
 

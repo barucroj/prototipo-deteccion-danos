@@ -56,7 +56,7 @@ def write_image(path, width=320, height=240, seed=0):
     return str(path)
 
 
-SMALL = PipelineSettings(preprocess=PreprocessConfig(specular=False), validate=False)
+SMALL = PipelineSettings(preprocess=PreprocessConfig(), validate=False)
 
 
 def test_pair_runs_m1_and_m3_on_both_images(tmp_path):
@@ -87,7 +87,7 @@ def test_pair_includes_the_m4_report_and_change_map(tmp_path):
 def test_m4_finds_a_new_damage_and_records_the_thresholds(tmp_path):
     pipeline = make_pipeline()
     pipeline.damage_model = SequenceModel([FakeModel([], [], []), FakeModel([2], [0.9], [(0.1, 0.1, 0.2, 0.2)])])
-    settings = PipelineSettings(preprocess=PreprocessConfig(specular=False), validate=False,
+    settings = PipelineSettings(preprocess=PreprocessConfig(), validate=False,
                                 part_max_distance=0.2, damage_max_distance=0.1)
     pair = pipeline.analyze_pair(write_image(tmp_path / "a.png"), write_image(tmp_path / "b.png"), settings)
     assert pair.comparison["resumen"] == {"nuevos": 1, "preexistentes": 0, "no_visibles": 0}
@@ -137,7 +137,7 @@ def test_to_json_is_serializable(tmp_path):
 
 
 def test_thresholds_come_from_settings(tmp_path):
-    settings = PipelineSettings(preprocess=PreprocessConfig(specular=False), validate=False,
+    settings = PipelineSettings(preprocess=PreprocessConfig(), validate=False,
                                 part_threshold=0.3, damage_threshold=0.95)
     pair = make_pipeline().analyze_pair(write_image(tmp_path / "a.png"), write_image(tmp_path / "b.png"), settings)
     assert len(pair.a.analysis.report["partes"]) == 2
@@ -150,7 +150,7 @@ def test_low_resolution_is_rejected_before_any_inference(tmp_path):
     good = write_image(tmp_path / "a.png", 1920, 1080)
     small = write_image(tmp_path / "b.png")
     with pytest.raises(ImageValidationError) as error:
-        pipeline.analyze_pair(good, small, PipelineSettings(preprocess=PreprocessConfig(specular=False)))
+        pipeline.analyze_pair(good, small, PipelineSettings(preprocess=PreprocessConfig()))
     assert error.value.code == "resolucion"
     assert pipeline.parts_model.calls == 0 and pipeline.damage_model.calls == 0
 
@@ -167,7 +167,7 @@ def test_larger_photo_is_reduced_to_the_other_long_side(tmp_path):
 
 
 def test_equalizing_can_be_turned_off(tmp_path):
-    settings = PipelineSettings(preprocess=PreprocessConfig(specular=False), validate=False, equalize_size=False)
+    settings = PipelineSettings(preprocess=PreprocessConfig(), validate=False, equalize_size=False)
     pair = make_pipeline().analyze_pair(write_image(tmp_path / "a.png", 320, 240),
                                         write_image(tmp_path / "b.png", 640, 480), settings)
     assert pair.b.image.shape[:2] == (480, 640)
@@ -179,7 +179,7 @@ def test_hysteresis_finds_a_weak_partner_in_a(tmp_path):
         pipeline = make_pipeline()
         pipeline.damage_model = SequenceModel([FakeModel([2], [0.35], [(0.1, 0.1, 0.2, 0.2)]),
                                                FakeModel([2], [0.9], [(0.1, 0.1, 0.2, 0.2)])])
-        settings = PipelineSettings(preprocess=PreprocessConfig(specular=False), validate=False,
+        settings = PipelineSettings(preprocess=PreprocessConfig(), validate=False,
                                     hysteresis_threshold=low)
         return pipeline.analyze_pair(write_image(tmp_path / "a.png"), write_image(tmp_path / "b.png"), settings)
 

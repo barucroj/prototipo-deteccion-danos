@@ -1,8 +1,7 @@
 """Shared inference driver: load a checkpoint and annotate images.
 
 ``src/m2_parts/predict.py`` and ``src/m3_damage/detector/predict.py``
-are thin wrappers over this, following the same before/after demo pattern as
-``src/m1_preprocessing/specular_removal.py``.
+are thin wrappers over this.
 
 Checkpoints written by :mod:`src.detection_common.trainer` describe
 themselves (``arch``, ``num_classes``, ``categories``), so nothing here needs

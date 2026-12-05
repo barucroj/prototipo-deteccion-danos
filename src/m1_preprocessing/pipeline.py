@@ -2,8 +2,8 @@
 
 Turns a photo file into the image the detectors receive, plus the metadata
 that makes the result traceable. Every step is switched on in
-:class:`PreprocessConfig`; with the defaults M1 behaves as before (highlight
-removal only, original size). The full pipeline, in order:
+:class:`PreprocessConfig`; with the defaults M1 only validates and loads the
+photo (original size). The full pipeline, in order:
 
 1. validate format and resolution (:mod:`src.m1_preprocessing.validation`);
 2. load it upright, applying the EXIF orientation;
@@ -18,15 +18,14 @@ removal only, original size). The full pipeline, in order:
    (:mod:`src.m1_preprocessing.pair_size`);
 6. ``vehicle``: vehicle mask with the fine-tuned U2-Net, gated by the box;
 7. ``denoise_dark``: non-local means, only on dark and noisy photos;
-8. ``specular``: reduce specular highlights (on by default);
-9. ``match_pair``: histogram specification of B to A (pairs only);
-10. ``clahe``: CLAHE on L, only inside the vehicle when there is a mask;
-11. ``flat_background``: neutral gray background (inference only).
+8. ``match_pair``: histogram specification of B to A (pairs only);
+9. ``clahe``: CLAHE on L, only inside the vehicle when there is a mask;
+10. ``flat_background``: neutral gray background (inference only).
 
-Steps 7-11 are neighborhood operations: they run after the fixed size so
+Steps 7-10 are neighborhood operations: they run after the fixed size so
 their parameters mean the same for every photo. The mask (6) is computed on
 the photo as it came and warped with the Full HD affine: on the Full HD
-frame its gray bands would make the whole photo look salient to U2-Net. Steps 4 and 7-11 are
+frame its gray bands would make the whole photo look salient to U2-Net. Steps 4 and 7-10 are
 photometric; step 5 is geometric and its affine matrix original -> output is
 in the metadata, so boxes and masks can be moved between both images.
 
@@ -53,7 +52,6 @@ from src.m1_preprocessing import full_hd as fhd
 from src.m1_preprocessing import photometry
 from src.m1_preprocessing.normalization import apply_clahe_rgb
 from src.m1_preprocessing.pair_size import limit_long_side
-from src.m1_preprocessing.specular_removal import ShenParams, remove_specular_highlights
 from src.m1_preprocessing.validation import (MIN_SHORT_SIDE, ImageInfo, ImageValidationError,
                                              inspect_image, validate_full_hd, validate_image)
 
@@ -66,10 +64,7 @@ class PreprocessConfig:
     """Which optical steps run, and with what parameters.
 
     Args:
-        specular: Reduce specular highlights (Shen & Cai, see
-            :mod:`src.m1_preprocessing.specular_removal`).
         clahe: Apply CLAHE on the L channel. Optional in the spec, so off.
-        shen: Parameters of the highlight removal.
         clahe_clip_limit / clahe_tile_grid: Parameters of CLAHE.
         white_balance / wb_strength: Gray-world white balance and its strength.
         auto_gamma / gamma_target: Brighten dark photos up to this median luminance.
@@ -96,9 +91,7 @@ class PreprocessConfig:
             Replace the background by a flat color (needs ``vehicle``).
     """
 
-    specular: bool = True
     clahe: bool = False
-    shen: ShenParams = field(default_factory=ShenParams)
     clahe_clip_limit: float = 2.0
     clahe_tile_grid: Tuple[int, int] = (8, 8)
     white_balance: bool = False
@@ -131,7 +124,7 @@ class PreprocessConfig:
 
 
 #: Training (M2/M3 retraining): no vehicle check, mask nor background; nothing is cut.
-TRAINING_CONFIG = PreprocessConfig(specular=False, clahe=True, white_balance=True, auto_gamma=True,
+TRAINING_CONFIG = PreprocessConfig(clahe=True, white_balance=True, auto_gamma=True,
                                    full_hd=True, framing="full", denoise_dark=True)
 #: Inference (web interface): the training steps plus vehicle check, mask, B->A matching and gray background.
 INFERENCE_CONFIG = replace(TRAINING_CONFIG, framing="vehicle", vehicle=True, match_pair=True,
@@ -316,12 +309,7 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
             image = photometry.denoise(image, config.denoise_h)
             steps.append({"nombre": "quitar_ruido", "parametros": {"sigma": round(sigma, 2), "h": config.denoise_h}})
 
-    # 8. Highlights.
-    if config.specular:
-        image = remove_specular_highlights(image, config.shen)
-        steps.append({"nombre": "reflejos_especulares", "parametros": asdict(config.shen)})
-
-    # 9. B -> A.
+    # 8. B -> A.
     if config.match_pair and reference is not None:
         ref_image, ref_mask = reference
         if ref_image.shape == image.shape:
@@ -332,7 +320,7 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
             warnings.append("A y B tienen tamaños distintos: no se igualó el histograma.")
     reference_out = (image.copy(), None if mask is None else mask.copy()) if config.match_pair else None
 
-    # 10. CLAHE.
+    # 9. CLAHE.
     if config.clahe:
         on_vehicle = config.clahe_on_vehicle and mask is not None
         if on_vehicle:
@@ -348,7 +336,7 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
             parameters["solo_vehiculo"] = on_vehicle
         steps.append({"nombre": "clahe", "parametros": parameters})
 
-    # 11. Background.
+    # 10. Background.
     if config.flat_background and mask is not None:
         image = photometry.flat_background(image, mask, config.background_rgb, config.background_dilate,
                                            config.background_feather)
@@ -363,9 +351,6 @@ def run_m1(image_bgr: np.ndarray, config: Optional[PreprocessConfig] = None, *,
 def preprocess_image(image_bgr: np.ndarray,
                      config: Optional[PreprocessConfig] = None) -> Tuple[np.ndarray, List[dict]]:
     """Run the optical steps on an image already in memory (see :func:`run_m1`).
-
-    Highlights go before CLAHE: CLAHE would otherwise stretch contrast around
-    the glare that the next step is about to remove.
 
     Returns:
         ``(image, steps)``: the processed (H, W, 3) uint8 BGR image and one

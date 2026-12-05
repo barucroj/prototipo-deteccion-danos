@@ -5,9 +5,8 @@ different M1 variant applied to the images before inference, and compares
 every variant against the raw images:
 
 * ``raw``      — no preprocessing (how every current model was trained);
-* ``specular`` — highlight removal only (the M1 default);
 * ``clahe``    — CLAHE only;
-* ``both``     — highlight removal, then CLAHE.
+* ``m1_v2``    — the M1 training preprocessing (Full HD, color and CLAHE).
 
 The steps are photometric, so the ground truth is the same for all variants.
 The comparison is paired by image: 1000 bootstrap resamples (the same for
@@ -41,7 +40,7 @@ checkpoint) and compares, on the same images,
 ::
 
     python -m src.m1_preprocessing.ap_experiment --detector parts \\
-        --retrained models/checkpoints/car_parts/v3_m1_specular/best_model.pth
+        --retrained <carpeta_del_modelo_reentrenado>/best_model.pth
 
 Writes ``m1_retrain_{split}.json`` and ``.md`` next to the retrained
 checkpoint. Both models share recipe and seed, but training is not
@@ -72,9 +71,8 @@ from src.m3_damage.detector.config import CONFIG as DAMAGE_CONFIG
 
 VARIANT_LABELS = {
     BASELINE: "sin preprocesamiento",
-    "specular": "reflejos",
     "clahe": "CLAHE",
-    "both": "reflejos + CLAHE",
+    "m1_v2": "M1 v2",
 }
 
 DETECTORS = {
