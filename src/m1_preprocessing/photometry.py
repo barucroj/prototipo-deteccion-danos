@@ -84,20 +84,26 @@ def _cdf(channel: np.ndarray, mask: np.ndarray) -> np.ndarray:
 
 def match_histogram(image_bgr: np.ndarray, mask: Optional[np.ndarray],
                     reference_bgr: np.ndarray, reference_mask: Optional[np.ndarray]) -> np.ndarray:
-    """Histogram specification: the luminance of the car in ``image`` takes the distribution of the car in ``reference``.
+    """Especificación de histograma: la luminancia del auto en ``image`` toma la distribución del auto en ``reference``.
 
-    Used for photo B of a pair with A as reference, so both reach the
-    detectors with the same brightness and contrast. Without masks the whole
-    images are used. Unchanged when a mask is (nearly) empty.
+    Se usa en la foto B de un par, con A como referencia, para que ambas
+    lleguen a los detectores con el mismo brillo y contraste. Sin máscaras se
+    usan las imágenes completas. Si una máscara está (casi) vacía, la imagen
+    se devuelve sin cambios.
     """
+    # Solo cuentan los píxeles del auto (o toda la imagen si no hay máscara).
     m = mask > 127 if mask is not None else np.ones(image_bgr.shape[:2], bool)
     rm = reference_mask > 127 if reference_mask is not None else np.ones(reference_bgr.shape[:2], bool)
     if m.sum() < MIN_MASK_PIXELS or rm.sum() < MIN_MASK_PIXELS:
         return image_bgr
+    # Se trabaja solo con L (luminancia) de LAB, así el color del auto no cambia.
     lab = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB)
     ref_L = cv2.cvtColor(reference_bgr, cv2.COLOR_BGR2LAB)[:, :, 0]
     L = lab[:, :, 0]
+    # Tabla de correspondencia: cada nivel de B va al nivel de A con la misma
+    # probabilidad acumulada (CDF), lo que iguala los histogramas.
     lut = np.clip(np.searchsorted(_cdf(ref_L, rm), _cdf(L, m), side="left"), 0, 255).astype(np.uint8)
+    # La tabla se aplica solo dentro del auto; el fondo queda igual.
     lab[:, :, 0] = np.where(m, lut[L], L)
     return np.where(m[..., None], cv2.cvtColor(lab, cv2.COLOR_LAB2BGR), image_bgr)
 
